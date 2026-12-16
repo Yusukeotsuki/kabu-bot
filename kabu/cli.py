@@ -1,0 +1,109 @@
+"""コマンド。
+
+  python -m kabu fetch       株価を取得して保存する
+  python -m kabu backtest    過去データで全戦略を検証し、レポートを作る
+  python -m kabu paper       日々の模擬売買を1回進め、レポートを作る
+  python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime
+from pathlib import Path
+
+from . import data
+from .report import write_report
+from .runner import load_config, run_backtest, run_paper
+
+
+def _universe(cfg):
+    uni = data.load_universe(cfg["data"]["universe_file"])
+    return uni["code"].tolist(), dict(zip(uni["code"], uni["name"]))
+
+
+def _fmt_pct(x):
+    return "   -  " if x is None else f"{x * 100:+6.1f}%"
+
+
+def _print_summary(result: dict) -> None:
+    print(f"\n期間: {result['period'][0]} 〜 {result['period'][1]}   データ: {result['data_label']}")
+    if result["is_synthetic"]:
+        print("※ 合成データでの動作確認です。成績として読まないでください。")
+    print(f"{'':<28}{'最終資産':>12}{'損益率':>9}{'年率':>9}{'最大下落':>9}{'売買':>6}")
+    rows = result["strategies"] + [result["benchmark"]]
+    for r in rows:
+        m = r["metrics"]
+        label = r["label"][:14]
+        print(f"{label:<{28 - len(label)}}{m['final_equity']:>12,}{_fmt_pct(m['total_return']):>9}"
+              f"{_fmt_pct(m['cagr']):>9}{_fmt_pct(-m['max_drawdown']):>9}{m['n_trades']:>6}")
+
+
+def cmd_fetch(cfg, args):
+    codes, _ = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    all_codes = [bench] + [c for c in codes if c != bench]
+    print(f"{len(all_codes)}銘柄の株価を取得します…")
+    opens, closes, missing = data.fetch_yfinance(all_codes, cfg["data"]["start"])
+    if bench not in closes.columns:
+        raise SystemExit(f"基準の {bench} を取得できませんでした。")
+    meta = {"provider": "yfinance", "fetched_at": datetime.now().isoformat(timespec="seconds"),
+            "start": str(closes.index[0].date()), "end": str(closes.index[-1].date()),
+            "missing": missing}
+    data.save_cache(cfg["data"]["cache_dir"], opens, closes, meta)
+    print(f"保存しました: {meta['start']} 〜 {meta['end']}（{closes.shape[1]}銘柄）")
+    if missing:
+        print(f"取得できなかった銘柄: {', '.join(missing)}（universe.csv の見直し候補）")
+
+
+def _load_real(cfg):
+    opens, closes, meta = data.load_cache(cfg["data"]["cache_dir"])
+    codes, names = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    universe = [c for c in codes if c in closes.columns and c != bench]
+    label = f"Yahoo Finance（{meta['fetched_at'][:10]} 取得）"
+    return opens, closes, universe, names, label
+
+
+def _finish(result, out_name):
+    Path("reports").mkdir(exist_ok=True)
+    (Path("reports") / f"{out_name}.json").write_text(
+        json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    path = write_report(result, Path("reports") / f"{out_name}.html")
+    _print_summary(result)
+    print(f"\nレポート: {path}")
+
+
+def cmd_backtest(cfg, args):
+    opens, closes, universe, names, label = _load_real(cfg)
+    _finish(run_backtest(cfg, opens, closes, universe, names, label, False), "backtest")
+
+
+def cmd_paper(cfg, args):
+    if not args.no_fetch:
+        cmd_fetch(cfg, args)
+    opens, closes, universe, names, label = _load_real(cfg)
+    _finish(run_paper(cfg, opens, closes, universe, names, label), "paper")
+
+
+def cmd_demo(cfg, args):
+    codes, names = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    opens, closes = data.make_synthetic(codes, bench)
+    universe = [c for c in codes if c != bench]
+    _finish(run_backtest(cfg, opens, closes, universe, names, "合成データ（動作確認用）", True), "demo")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="kabu", description="日本株の模擬売買ツール（実際の発注はしません）")
+    p.add_argument("--config", default="config.toml")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("fetch")
+    sub.add_parser("backtest")
+    pp = sub.add_parser("paper")
+    pp.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに進める")
+    sub.add_parser("demo")
+    args = p.parse_args(argv)
+    cfg = load_config(args.config)
+    {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo}[args.cmd](cfg, args)

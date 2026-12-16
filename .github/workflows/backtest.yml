@@ -1,0 +1,34 @@
+# 過去データでの検証。GitHubの「Actions」画面から手動で実行する。
+name: backtest
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kabu-bot-write
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 自動テスト
+        run: python -m pytest -q
+      - name: 株価を取得
+        run: python -m kabu fetch
+      - name: 検証を実行
+        run: python -m kabu backtest
+      - name: 結果を保存
+        run: |
+          git config user.name "kabu-bot"
+          git config user.email "kabu-bot@users.noreply.github.com"
+          git add reports/backtest.html reports/backtest.json
+          git diff --cached --quiet || git commit -m "検証結果 $(TZ=Asia/Tokyo date +%F)"
+          git pull --rebase
+          git push

@@ -1,0 +1,44 @@
+# 模擬売買の設定。数字を変えたらバックテストをやり直してください。
+
+[account]
+initial_cash = 1_500_000   # 元手（円）
+lot_size = 100             # 売買単位（日本株は100株）
+
+[costs]
+# どちらも片道。実際より厳しめに置いています。
+commission_bps = 10        # 手数料 0.10%
+slippage_bps = 10          # 約定のずれ 0.10%
+
+[risk]
+max_positions = 5          # 同時に持つ銘柄数の上限
+max_position_weight = 0.25 # 1銘柄に入れる資金の上限（資産に対する割合）
+max_drawdown_stop = 0.25   # 資産が最高値から25%減ったら全て売って停止
+
+[data]
+provider = "yfinance"      # 株価の取得元
+start = "2019-01-01"       # 取得を始める日
+benchmark = "1306"         # 比較基準（TOPIX連動ETF）
+universe_file = "universe.csv"
+cache_dir = "data_cache"
+
+[paper]
+state_dir = "state"        # 日々の模擬売買の状態を保存する場所
+
+[strategies.momentum]
+lookback = 126             # 過去約6か月の上昇率で順位づけ
+skip = 21                  # 直近約1か月は除く
+rebalance = "monthly"
+
+[strategies.reversal]
+lookback = 5               # 直近5日で最も下げた銘柄を買う
+rebalance = "weekly"
+
+[strategies.lowvol]
+lookback = 60              # 過去60日の値動きが小さい銘柄を買う
+rebalance = "monthly"
+
+[strategies.trend_momentum]
+lookback = 126
+skip = 21
+trend_window = 200         # 基準ETFが200日平均を下回る間は現金で待つ
+rebalance = "monthly"

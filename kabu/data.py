@@ -1,0 +1,103 @@
+"""株価データの取得・保存・読み込み。
+
+株価は分割などを調整済みの始値と終値を使う。表は 行=日付、列=銘柄コード。
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+
+def load_universe(path: str | Path) -> pd.DataFrame:
+    df = pd.read_csv(path, dtype={"code": str})
+    return df.drop_duplicates("code").reset_index(drop=True)
+
+
+# ---- 実データ（yfinance） ----
+def fetch_yfinance(codes: list[str], start: str, chunk: int = 40):
+    """Yahoo Financeから日足を取得する。戻り値は (始値表, 終値表, 取れなかった銘柄)。"""
+    import yfinance as yf
+
+    opens, closes = [], []
+    for i in range(0, len(codes), chunk):
+        part = codes[i:i + chunk]
+        tickers = [f"{c}.T" for c in part]
+        df = yf.download(tickers, start=start, auto_adjust=True, progress=False,
+                         group_by="column", threads=True)
+        if df is None or df.empty:
+            continue
+        if not isinstance(df.columns, pd.MultiIndex):
+            df.columns = pd.MultiIndex.from_product([df.columns, tickers[:1]])
+        o, c = df["Open"].copy(), df["Close"].copy()
+        o.columns = [str(t).replace(".T", "") for t in o.columns]
+        c.columns = [str(t).replace(".T", "") for t in c.columns]
+        opens.append(o)
+        closes.append(c)
+    if not closes:
+        raise RuntimeError("株価を1件も取得できませんでした。通信状況を確認してください。")
+    opens_df = _clean(pd.concat(opens, axis=1))
+    closes_df = _clean(pd.concat(closes, axis=1))
+    got = [c for c in codes if c in closes_df.columns and closes_df[c].notna().sum() > 0]
+    missing = [c for c in codes if c not in got]
+    return opens_df[got], closes_df[got], missing
+
+
+def _clean(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.loc[:, ~df.columns.duplicated()]
+    idx = pd.to_datetime(df.index)
+    if getattr(idx, "tz", None) is not None:
+        idx = idx.tz_localize(None)
+    df.index = idx.normalize()
+    df.index.name = "date"
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+    return df.dropna(how="all")
+
+
+# ---- キャッシュ ----
+def save_cache(cache_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, meta: dict):
+    d = Path(cache_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    opens.to_csv(d / "open.csv")
+    closes.to_csv(d / "close.csv")
+    (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def load_cache(cache_dir: str | Path):
+    d = Path(cache_dir)
+    if not (d / "close.csv").exists():
+        raise FileNotFoundError("株価データがまだありません。先に `python -m kabu fetch` を実行してください。")
+    opens = pd.read_csv(d / "open.csv", index_col=0, parse_dates=True)
+    closes = pd.read_csv(d / "close.csv", index_col=0, parse_dates=True)
+    opens.columns = opens.columns.astype(str)
+    closes.columns = closes.columns.astype(str)
+    meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+    return opens, closes, meta
+
+
+# ---- 合成データ（動作確認専用。成績の判断には使えない） ----
+def make_synthetic(codes: list[str], benchmark: str, n_days: int = 1500, seed: int = 7,
+                   end: str = "2026-12-11"):
+    rng = np.random.default_rng(seed)
+    dates = pd.bdate_range(end=end, periods=n_days)
+    market = rng.normal(0.0003, 0.009, n_days)
+    opens, closes = {}, {}
+    for code in [benchmark] + [c for c in codes if c != benchmark]:
+        if code == benchmark:
+            rets, p0 = market, 2000.0
+        else:
+            beta = rng.uniform(0.6, 1.4)
+            drift = rng.normal(0.0, 0.0002)
+            rets = beta * market + rng.normal(drift, rng.uniform(0.008, 0.02), n_days)
+            p0 = float(rng.uniform(400, 4500))
+        close = p0 * np.cumprod(1 + rets)
+        prev = np.concatenate([[p0], close[:-1]])
+        open_ = prev * (1 + rng.normal(0, 0.004, n_days))
+        opens[code], closes[code] = open_, close
+    o = pd.DataFrame(opens, index=dates)
+    c = pd.DataFrame(closes, index=dates)
+    o.index.name = c.index.name = "date"
+    return o, c
