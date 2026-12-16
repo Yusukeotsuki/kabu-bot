@@ -57,6 +57,64 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     return df.dropna(how="all")
 
 
+# ---- 異常値の確認 ----
+def quality_filter(opens: pd.DataFrame, closes: pd.DataFrame, max_ratio: float = 1.6,
+                   revert_days: int = 5):
+    """取引所の値幅制限では起こりえない動きを、データの異常として扱う。
+
+    東証には1日の値幅制限があるので、大型株の終値が前日の1.6倍超や1/1.6未満になることは
+    通常ない。そういう動きは配信データ側の誤り（分割の調整漏れなど）とみなす。
+      - 数日以内に元の水準へ戻るもの → その日だけ欠損にする（値は作らない）
+      - 直近に起きてまだ戻っていないもの → 確認できるまで欠損にする
+      - 戻らないもの → その銘柄を対象から外す
+    戻り値は (始値表, 終値表, 見つかった問題)。
+    """
+    opens, closes = opens.copy(), closes.copy()
+    thr = float(np.log(max_ratio))
+    masked, excluded = [], []
+    for code in closes.columns:
+        valid = closes[code].dropna()
+        if len(valid) < 2:
+            continue
+        logp = np.log(valid.to_numpy(dtype=float))
+        idx = valid.index
+        bad_days: list = []
+        p, n, drop = 1, len(logp), False
+        while p < n:
+            if abs(logp[p] - logp[p - 1]) <= thr:
+                p += 1
+                continue
+            back = next((q for q in range(p + 1, min(p + revert_days, n - 1) + 1)
+                         if abs(logp[q] - logp[p - 1]) <= thr / 2), None)
+            if back is not None:
+                bad_days.extend(idx[p:back])
+                p = back + 1
+            elif p >= n - revert_days:
+                bad_days.extend(idx[p:])          # 直近でまだ判定できない
+                break
+            else:
+                drop = True
+                break
+        if drop:
+            excluded.append(code)
+            continue
+        if bad_days:
+            closes.loc[bad_days, code] = np.nan
+            opens.loc[[d for d in bad_days if d in opens.index], code] = np.nan
+            masked.append({"code": code, "days": [d.strftime("%Y-%m-%d") for d in bad_days]})
+    # 同じ日の始値と終値がかけ離れている日も欠損にする
+    common = [c for c in closes.columns if c in opens.columns]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        gap = np.abs(np.log(opens[common] / closes[common]))
+    odd = gap > thr
+    for code in [c for c in common if bool(odd[c].any())]:
+        days = list(odd.index[odd[code]])
+        opens.loc[days, code] = np.nan
+        closes.loc[days, code] = np.nan
+        masked.append({"code": code, "days": [d.strftime("%Y-%m-%d") for d in days]})
+    return opens, closes, {"masked": masked, "excluded": excluded, "max_ratio": max_ratio}
+
+
 # ---- キャッシュ ----
 def save_cache(cache_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, meta: dict):
     d = Path(cache_dir)

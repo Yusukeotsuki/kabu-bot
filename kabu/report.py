@@ -108,6 +108,11 @@ li { margin: 2px 0; }
     <div id="holdings"></div>
   </section>
 
+  <section class="card" id="issues-card" hidden>
+    <h2>データの確認</h2>
+    <ul id="issues"></ul>
+  </section>
+
   <section class="card">
     <h2>計算の前提</h2>
     <ul id="assumptions"></ul>
@@ -281,6 +286,16 @@ li { margin: 2px 0; }
       box.append(el('span', '次の営業日に買う: ' + buy + '　／　売る: ' + sell, 'muted'));
       $('holdings').append(box);
     });
+  }
+
+  // ---- データの確認 ----
+  if (R.data_issues) {
+    const D = R.data_issues, list = $('issues');
+    $('issues-card').hidden = false;
+    D.masked.forEach(m => list.append(el('li', m.code + ' ' + (m.name || '') + '：値幅制限を超える動きがあった ' + m.days.join('、') + ' を欠損として扱いました（値は補っていません）')));
+    D.excluded.forEach(m => list.append(el('li', m.code + ' ' + (m.name || '') + '：元に戻らない異常な動きがあったため、対象から外しました')));
+    (D.missing || []).forEach(c => list.append(el('li', c + '：株価を取得できませんでした')));
+    if (!list.children.length) list.append(el('li', '値幅制限を超える動きや、取得できなかった銘柄はありませんでした'));
   }
 
   // ---- 前提 ----

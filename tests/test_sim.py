@@ -243,3 +243,32 @@ def test_paper_ignores_todays_unsettled_bar(market, tmp_path):
     r = run_paper(cfg, opens.iloc[:650], closes.iloc[:650], CODES, {}, "合成", True, now=evening)
     assert r["period"][1] == last.strftime("%Y-%m-%d")
     assert all(len(s["history"]) == 2 for s in r["strategies"])
+
+
+def test_quality_filter_masks_spikes_and_excludes_level_shifts():
+    """値幅制限を超える動き：戻るものはその日だけ欠損、戻らないものは銘柄ごと外す。値は作らない。"""
+    import numpy as np
+
+    idx = pd.bdate_range("2026-01-05", periods=60)
+    base = pd.Series(1000.0, index=idx)
+    spike = base.copy(); spike.iloc[30:32] = 100.0            # 2日だけ1/10になって戻る
+    shift = base.copy(); shift.iloc[30:] = 100.0              # 1/10になったまま
+    recent = base.copy(); recent.iloc[-2:] = 100.0            # 直近2日。まだ判定できない
+    normal = pd.Series(1000.0 * 1.01 ** np.arange(60), index=idx)
+    limit = base.copy(); limit.iloc[30:] = 1300.0             # +30%は値幅制限の範囲内
+    closes = pd.DataFrame({"SPIKE": spike, "SHIFT": shift, "RECENT": recent,
+                           "NORMAL": normal, "LIMIT": limit})
+    opens = closes.copy()
+    opens.loc[idx[10], "NORMAL"] = closes.loc[idx[10], "NORMAL"] * 10   # 始値だけ10倍
+    o, c, issues = data.quality_filter(opens, closes)
+
+    assert issues["excluded"] == ["SHIFT"]
+    masked = {m["code"]: m["days"] for m in issues["masked"]}
+    assert masked["SPIKE"] == [idx[30].strftime("%Y-%m-%d"), idx[31].strftime("%Y-%m-%d")]
+    assert masked["RECENT"] == [idx[-2].strftime("%Y-%m-%d"), idx[-1].strftime("%Y-%m-%d")]
+    assert masked["NORMAL"] == [idx[10].strftime("%Y-%m-%d")]
+    assert "LIMIT" not in masked
+    assert c["SPIKE"].isna().sum() == 2 and o["SPIKE"].isna().sum() == 2
+    assert c["SPIKE"].dropna().eq(1000.0).all()               # 残った値は元のまま
+    assert c["LIMIT"].notna().all() and c["NORMAL"].isna().sum() == 1
+    assert closes["SPIKE"].iloc[30] == 100.0                  # 元の表は書き換えない

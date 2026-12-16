@@ -61,12 +61,31 @@ def _load_real(cfg):
     opens, closes, meta = data.load_cache(cfg["data"]["cache_dir"])
     codes, names = _universe(cfg)
     bench = cfg["data"]["benchmark"]
-    universe = [c for c in codes if c in closes.columns and c != bench]
+    opens, closes, issues = data.quality_filter(
+        opens, closes, max_ratio=cfg["data"].get("max_daily_ratio", 1.6))
+    if bench in issues["excluded"]:
+        raise SystemExit(f"基準の {bench} の株価に、元に戻らない異常な動きがあります。データを確認してください。")
+    universe = [c for c in codes if c in closes.columns and c != bench
+                and c not in issues["excluded"]]
+    for item in issues["masked"]:
+        item["name"] = names.get(item["code"], "")
+    issues["excluded"] = [{"code": c, "name": names.get(c, "")} for c in issues["excluded"]]
+    issues["missing"] = meta.get("missing", [])
     label = f"Yahoo Finance（{meta['fetched_at'][:10]} 取得）"
-    return opens, closes, universe, names, label
+    return opens, closes, universe, names, label, issues
 
 
-def _finish(result, out_name):
+def _print_issues(issues):
+    for item in issues["masked"]:
+        print(f"異常値として除外した日: {item['code']} {item['name']} {', '.join(item['days'])}")
+    for item in issues["excluded"]:
+        print(f"対象から外した銘柄（元に戻らない異常な動き）: {item['code']} {item['name']}")
+
+
+def _finish(result, out_name, issues=None):
+    if issues is not None:
+        result["data_issues"] = issues
+        _print_issues(issues)
     Path("reports").mkdir(exist_ok=True)
     (Path("reports") / f"{out_name}.json").write_text(
         json.dumps(result, ensure_ascii=False), encoding="utf-8")
@@ -76,15 +95,15 @@ def _finish(result, out_name):
 
 
 def cmd_backtest(cfg, args):
-    opens, closes, universe, names, label = _load_real(cfg)
-    _finish(run_backtest(cfg, opens, closes, universe, names, label, False), "backtest")
+    opens, closes, universe, names, label, issues = _load_real(cfg)
+    _finish(run_backtest(cfg, opens, closes, universe, names, label, False), "backtest", issues)
 
 
 def cmd_paper(cfg, args):
     if not args.no_fetch:
         cmd_fetch(cfg, args)
-    opens, closes, universe, names, label = _load_real(cfg)
-    _finish(run_paper(cfg, opens, closes, universe, names, label), "paper")
+    opens, closes, universe, names, label, issues = _load_real(cfg)
+    _finish(run_paper(cfg, opens, closes, universe, names, label), "paper", issues)
 
 
 def cmd_demo(cfg, args):
