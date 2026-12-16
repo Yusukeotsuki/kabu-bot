@@ -79,7 +79,7 @@ def _strategy_result(strategy: Strategy, sim: Simulator, names: dict[str, str]) 
     return {"name": strategy.name, "label": strategy.label, "history": s["history"],
             "metrics": compute_metrics(s["history"], s["trades"], s["costs_paid"],
                                        s["initial_cash"]),
-            "halted_on": s["halted_on"], "positions": positions,
+            "halted_on": s["halted_on"], "positions": positions, "trades": s["trades"],
             "pending_buys": [f"{c} {names.get(c, '')}".strip() for c, _ in s["pending_buys"]],
             "pending_sells": [f"{c} {names.get(c, '')}".strip() for c in s["pending_sells"]]}
 
