@@ -167,7 +167,7 @@ def timing_check(events, opens, benchmark, costs):
     return {"immediate": describe([a for a, b in pairs]), "delayed": describe([b for a, b in pairs])}
 
 
-def account(cfg, events, opens, closes):
+def account(cfg, events, opens, closes, *, hold=HOLD):
     """保有中の再発表で保有期間を延長しない。同日に出た候補は増益率順。"""
     sim = new_sim(cfg)
     announced = defaultdict(list)
@@ -183,7 +183,7 @@ def account(cfg, events, opens, closes):
         invested.append(1 - sim.state["cash"] / equity)
         if sim.halted:
             continue
-        exits = {k: exits.get(k, i + HOLD) for k in held}
+        exits = {k: exits.get(k, i + hold) for k in held}
         keep = [k for k in held if exits[k] > i + 1]
         new = sorted(announced[day], key=lambda e: (-e["change"], e["code"]))
         ranked = keep + [e["code"] for e in new if e["code"] not in held]
