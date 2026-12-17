@@ -27,7 +27,7 @@ jobs:
       - name: 決算の数字を取得して検証
         env:
           JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
-        run: python -m kabu screen --limit 3
+        run: python -m kabu screen --limit 3 --diagnose
       - name: 結果を保存
         run: |
           git config user.name "kabu-bot"
