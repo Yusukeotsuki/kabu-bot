@@ -23,7 +23,7 @@ jobs:
       - name: 自動テスト
         run: python -m pytest -q
       - name: 長い期間の株価を取得して検証
-        run: python -m kabu research --diagnose
+        run: python -m kabu research
       - name: 結果を保存
         run: |
           git config user.name "kabu-bot"

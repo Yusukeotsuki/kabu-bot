@@ -275,7 +275,7 @@ def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None,
     cost = (cfg["costs"]["commission_bps"] + cfg["costs"]["slippage_bps"]) / 10_000
     rc = cfg.get("research", {})
     bench = cfg["data"]["benchmark"]
-    indices = [bench] + [c for c in rc.get("extra", []) if c != bench]
+    indices = [c for c in rc.get("extra", []) if c != bench] + [bench]
     all_assets, issues = assets(frames, cutoff, cfg["data"].get("max_daily_ratio", 1.6))
     uni = data.load_universe(cfg["data"]["universe_file"])
     names = dict(zip(uni["code"], uni["name"]))
@@ -306,11 +306,16 @@ def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None,
         if not p["n"]:
             res["windows"].append({"label": label, "n": 0})
             continue
-        bh = run_one(all_assets[bench], cost, since=since, until=until or None, rules=("持ち続ける",))
-        if bh is not None and bh["dates"][0] > pd.Timestamp(p["start"]) + pd.Timedelta(days=10):
-            bh = None                                         # 基準の指数の株価が、その期間の初めからはない
+        ref = None                                            # 参考：その期間の初めから株価がある最初の指数
+        for code in [bench] + [c for c in indices if c != bench]:
+            if code not in all_assets:
+                continue
+            bh = run_one(all_assets[code], cost, since=since, until=until or None, rules=("持ち続ける",))
+            if bh is not None and bh["dates"][0] <= pd.Timestamp(p["start"]) + pd.Timedelta(days=10):
+                ref = {"code": code, **_row(bh["rules"]["持ち続ける"]["equity"])}
+                break
         entry = {"label": label, "n": p["n"], "start": p["start"], "end": p["end"], "rules": p["rules"],
-                 "bench_hold": _row(bh["rules"]["持ち続ける"]["equity"]) if bh else None}
+                 "bench_hold": ref}
         if full is None:                                      # 最初の期間（いちばん長い期間）で、細かい確認をする
             full = p
             entry["yearly"] = {r: yearly(p["dates"], p["curves"][r]) for r in RULES}
@@ -424,7 +429,8 @@ def to_markdown(res: dict, names: dict) -> str:
             m = w["rules"][name]
             L.append(f"| {w['label']} | {w['n']} " + _line(name, m, f" {m['trades_per_stock']} | {m['exposure_pct']}% |"))
         if w.get("bench_hold"):
-            L.append(f"| {w['label']} | – " + _line("（参考）基準の指数を持ち続ける", w["bench_hold"], " – | 100% |"))
+            L.append(f"| {w['label']} | – " + _line(f"（参考）{w['bench_hold']['code']} を持ち続ける", w["bench_hold"],
+                                                   " – | 100% |"))
     L.append("")
     first = next((w for w in res["windows"] if w.get("beats")), None)
     if first:

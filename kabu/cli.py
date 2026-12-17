@@ -115,7 +115,8 @@ def cmd_demo(cfg, args):
     _finish(run_backtest(cfg, opens, closes, universe, names, "合成データ（動作確認用）", True), "demo")
 
 
-INDEX_NAMES = {"1306": "TOPIX連動ETF", "1321": "日経225連動ETF"}
+INDEX_NAMES = {"1306": "TOPIX連動ETF", "1305": "TOPIX連動ETF", "1321": "日経225連動ETF",
+               "^N225": "日経平均（指数そのもの。配当は入っていない。直接は売買できない）"}
 
 
 def cmd_research(cfg, args):
