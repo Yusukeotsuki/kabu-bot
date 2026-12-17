@@ -4,6 +4,7 @@
   python -m kabu backtest    過去データで全戦略を検証し、レポートを作る
   python -m kabu paper       日々の模擬売買を1回進め、レポートを作る
   python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
+  python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from . import data
 from .report import write_report
-from .runner import load_config, run_backtest, run_paper
+from .runner import load_config, run_backtest, run_paper, settled_cutoff
 
 
 def _universe(cfg):
@@ -114,6 +115,27 @@ def cmd_demo(cfg, args):
     _finish(run_backtest(cfg, opens, closes, universe, names, "合成データ（動作確認用）", True), "demo")
 
 
+INDEX_NAMES = {"1306": "TOPIX連動ETF", "1321": "日経225連動ETF"}
+
+
+def cmd_research(cfg, args):
+    from . import research
+    rc = cfg.get("research", {})
+    cache = rc.get("cache_dir", "data_cache_research")
+    codes, names = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    wanted = list(dict.fromkeys([bench] + rc.get("extra", []) + codes))
+    if not args.no_fetch:
+        print(f"{len(wanted)}銘柄の株価を {rc.get('start', cfg['data']['start'])} から取得します…")
+        meta = research.fetch(wanted, rc.get("start", cfg["data"]["start"]), cache)
+        print(f"保存しました: {meta['start']} 〜 {meta['end']}")
+    frames, meta = research.load(cache)
+    res = research.run(frames, meta, cfg, cutoff=settled_cutoff())
+    path = research.write(res, {**names, **INDEX_NAMES})
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="kabu", description="日本株の模擬売買ツール（実際の発注はしません）")
     p.add_argument("--config", default="config.toml")
@@ -123,6 +145,9 @@ def main(argv=None):
     pp = sub.add_parser("paper")
     pp.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに進める")
     sub.add_parser("demo")
+    pr = sub.add_parser("research")
+    pr.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
-    {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo}[args.cmd](cfg, args)
+    {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
+     "research": cmd_research}[args.cmd](cfg, args)
