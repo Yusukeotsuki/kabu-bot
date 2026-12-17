@@ -23,12 +23,12 @@ jobs:
       - name: 自動テスト
         run: python -m pytest -q
       - name: 長い期間の株価を取得して検証
-        run: python -m kabu research
+        run: python -m kabu research --diagnose
       - name: 結果を保存
         run: |
           git config user.name "kabu-bot"
           git config user.email "kabu-bot@users.noreply.github.com"
-          git add reports/research_timing.md reports/research_timing.json
+          git add reports/research_timing.md reports/research_timing.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "研究の結果 $(TZ=Asia/Tokyo date '+%F %H:%M')"
           git pull --rebase
           git push

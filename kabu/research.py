@@ -98,7 +98,7 @@ def assets(frames: dict, cutoff: pd.Timestamp | None, max_ratio: float = 1.6):
     o, h, c = (frames[f].where(frames[f] > 0) for f in FIELDS)
     if cutoff is not None:
         o, h, c = o[o.index <= cutoff], h[h.index <= cutoff], c[c.index <= cutoff]
-    thr, trimmed = float(np.log(max_ratio)), {}
+    thr, trimmed, ratios = float(np.log(max_ratio)), {}, {}
     for _ in range(50):
         _, _, issues = data.quality_filter(o, c, max_ratio=max_ratio)
         if not issues["excluded"]:
@@ -111,8 +111,12 @@ def assets(frames: dict, cutoff: pd.Timestamp | None, max_ratio: float = 1.6):
             o.loc[o.index < day, code] = np.nan
             c.loc[c.index < day, code] = np.nan
             trimmed[code] = str(pd.Timestamp(day).date())
+            if day in c.index:                                # 切れ目の大きさ（確認用）：その日の終値 ÷ 直前の終値
+                before = frames["Close"][code].where(frames["Close"][code] > 0).loc[:day].dropna()
+                if len(before) >= 2:
+                    ratios[code] = round(float(before.iloc[-1] / before.iloc[-2]), 3)
     o, c, issues = data.quality_filter(o, c, max_ratio=max_ratio)
-    issues["trimmed"] = trimmed
+    issues["trimmed"], issues["break_ratio"], issues["calendar"] = trimmed, ratios, c.dropna(how="all").index
     out = {}
     for code in c.columns:
         if code in issues["excluded"] or code not in o.columns:
@@ -226,6 +230,8 @@ def portfolio(universe: dict, calendar: pd.DatetimeIndex, cost: float, since: st
               delay: int = 1, rules=RULES, **kw) -> dict:
     """対象の銘柄に当初同額を配り、銘柄ごとに別々に運用した場合。銘柄間の資金移動はしない。"""
     cal = calendar[(calendar >= pd.Timestamp(since)) & ((calendar <= pd.Timestamp(until)) if until else True)]
+    if len(cal) < 30:
+        return {"n": 0}
     curves: dict[str, list] = {r: [] for r in rules}
     stats: dict[str, list] = {r: [] for r in rules}
     per_stock = []
@@ -261,7 +267,7 @@ def beat_counts(per_stock: list, rule: str) -> dict:
             "max_dd": sum(1 for a, b in rows if a["max_dd_pct"] < b["max_dd_pct"])}
 
 
-def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None) -> dict:
+def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None, diagnose: bool = False) -> dict:
     cost = (cfg["costs"]["commission_bps"] + cfg["costs"]["slippage_bps"]) / 10_000
     rc = cfg.get("research", {})
     bench = cfg["data"]["benchmark"]
@@ -272,15 +278,19 @@ def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None)
     universe = {c: all_assets[c] for c in uni["code"] if c in all_assets and c not in indices}
     if bench not in all_assets:
         raise RuntimeError(f"基準の {bench} の株価がありません。")
-    calendar = all_assets[bench].index
+    calendar = issues["calendar"]                             # 1銘柄でも値がある日
     first = sorted(str(df.index[0].date()) for df in universe.values())
     res = {"data": {**meta, "end": str(calendar[-1].date()), "masked": len(issues["masked"]),
                     "excluded": [f"{c} {names.get(c, '')}".strip() for c in issues["excluded"]],
                     "trimmed": {f"{c} {names.get(c, '')}".strip(): d for c, d in issues["trimmed"].items()},
+                    "break_ratio": issues["break_ratio"],
                     "first_dates": {c: str(all_assets[c].index[0].date()) for c in indices if c in all_assets},
                     "universe_first_date_median": first[len(first) // 2] if first else None,
                     "universe_first_date_latest": first[-1] if first else None},
            "cost_bps_one_way": cost * 10_000, "universe_size": len(universe), "indices": {}, "windows": []}
+    print("データの確認:", json.dumps(res["data"], ensure_ascii=False), flush=True)
+    if diagnose:
+        return res
     for code in indices:
         if code in all_assets:
             res["indices"][code] = index_study(all_assets[code], cost)
@@ -292,8 +302,9 @@ def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None)
         if not p["n"]:
             res["windows"].append({"label": label, "n": 0})
             continue
-        b = all_assets[bench]
-        bh = run_one(b, cost, since=since, until=until or None, rules=("持ち続ける",))
+        bh = run_one(all_assets[bench], cost, since=since, until=until or None, rules=("持ち続ける",))
+        if bh is not None and bh["dates"][0] > pd.Timestamp(p["start"]) + pd.Timedelta(days=10):
+            bh = None                                         # 基準の指数の株価が、その期間の初めからはない
         entry = {"label": label, "n": p["n"], "start": p["start"], "end": p["end"], "rules": p["rules"],
                  "bench_hold": _row(bh["rules"]["持ち続ける"]["equity"]) if bh else None}
         if full is None:                                      # 最初の期間（いちばん長い期間）で、細かい確認をする

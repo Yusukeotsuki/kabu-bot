@@ -130,7 +130,9 @@ def cmd_research(cfg, args):
         meta = research.fetch(wanted, rc.get("start", cfg["data"]["start"]), cache)
         print(f"保存しました: {meta['start']} 〜 {meta['end']}")
     frames, meta = research.load(cache)
-    res = research.run(frames, meta, cfg, cutoff=settled_cutoff())
+    res = research.run(frames, meta, cfg, cutoff=settled_cutoff(), diagnose=args.diagnose)
+    if args.diagnose:
+        return
     path = research.write(res, {**names, **INDEX_NAMES})
     print(path.read_text(encoding="utf-8"))
     print(f"レポート: {path}")
@@ -147,6 +149,7 @@ def main(argv=None):
     sub.add_parser("demo")
     pr = sub.add_parser("research")
     pr.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
