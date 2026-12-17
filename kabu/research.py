@@ -69,20 +69,62 @@ def load(cache_dir: str | Path):
     return frames, json.loads((d / "meta.json").read_text(encoding="utf-8"))
 
 
+def _first_break(valid: pd.Series, thr: float, revert_days: int = 5):
+    """元に戻らない異常な動きの最初の日。`data.quality_filter` が銘柄を外すときと同じ基準。なければ None。"""
+    logp, n, p = np.log(valid.to_numpy(dtype=float)), len(valid), 1
+    while p < n:
+        if abs(logp[p] - logp[p - 1]) <= thr:
+            p += 1
+            continue
+        back = next((q for q in range(p + 1, min(p + revert_days, n - 1) + 1)
+                     if abs(logp[q] - logp[p - 1]) <= thr / 2), None)
+        if back is not None:
+            p = back + 1
+        elif p >= n - revert_days:
+            return None
+        else:
+            return valid.index[p]
+    return None
+
+
 def assets(frames: dict, cutoff: pd.Timestamp | None, max_ratio: float = 1.6):
-    """銘柄ごとに、始値・高値・終値がそろった日だけを並べる。異常な動きの日は欠損にし、値は作らない。"""
-    o, h, c = frames["Open"], frames["High"], frames["Close"]
+    """銘柄ごとに、始値と終値がそろった日だけを並べる。値は作らない。
+
+    - 0以下の値は欠損にする（古い日付で、配当の調整が行きすぎて負になっていることがある）。
+    - 値幅制限では起こりえない動きは `data.quality_filter` で欠損にする。
+    - 元に戻らない異常な動き（調整の切れ目）がある銘柄は、その日より前を使わない。銘柄ごと外すと、
+      長い期間を取ったときに対象が大きく減るため。
+    """
+    o, h, c = (frames[f].where(frames[f] > 0) for f in FIELDS)
     if cutoff is not None:
         o, h, c = o[o.index <= cutoff], h[h.index <= cutoff], c[c.index <= cutoff]
+    thr, trimmed = float(np.log(max_ratio)), {}
+    for _ in range(50):
+        _, _, issues = data.quality_filter(o, c, max_ratio=max_ratio)
+        if not issues["excluded"]:
+            break
+        o, c = o.copy(), c.copy()
+        for code in issues["excluded"]:
+            day = _first_break(c[code].dropna(), thr)
+            if day is None:                                   # 念のため：切れ目が見つからなければ全部使わない
+                day = c.index[-1] + pd.Timedelta(days=1)
+            o.loc[o.index < day, code] = np.nan
+            c.loc[c.index < day, code] = np.nan
+            trimmed[code] = str(pd.Timestamp(day).date())
     o, c, issues = data.quality_filter(o, c, max_ratio=max_ratio)
+    issues["trimmed"] = trimmed
     out = {}
     for code in c.columns:
         if code in issues["excluded"] or code not in o.columns:
             continue
-        df = pd.DataFrame({"o": o[code], "h": h[code] if code in h.columns else np.nan, "c": c[code]}).dropna()
-        df = df[(df > 0).all(axis=1)]
-        if len(df) > 0:
-            out[code] = df
+        df = pd.DataFrame({"o": o[code], "c": c[code]}).dropna()
+        if len(df) == 0:
+            continue
+        hi = h[code].reindex(df.index) if code in h.columns else pd.Series(np.nan, index=df.index)
+        floor = df[["o", "c"]].max(axis=1)
+        df["h_missing"] = ~(hi >= floor * (1 - 1e-9))         # 高値が欠けているか、始値・終値より低い日
+        df["h"] = hi.where(~df["h_missing"], floor)           # その日は、始値と終値の高い方を下限として使う
+        out[code] = df
     return out, issues
 
 
@@ -166,7 +208,7 @@ def switch_study(df: pd.DataFrame, cost: float, since: str) -> dict:
     reg, ens = timing.regime_on(c), timing.ensemble_weights(c)
     lo = int(df.index.searchsorted(pd.Timestamp(since)))
     dates = df.index[lo:]
-    out = {}
+    out = {"high_missing_days": int(df["h_missing"].iloc[lo:].sum())}
     for key, (_, buy, sell, gate) in SWITCH.items():
         for tag, k, delay in (("", 1, 1), ("_x2", 2, 1), ("_delay", 1, 2)):
             if lo < delay or np.isnan(reg[lo - delay]) or np.isnan(ens[lo - delay]):
@@ -231,8 +273,13 @@ def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None)
     if bench not in all_assets:
         raise RuntimeError(f"基準の {bench} の株価がありません。")
     calendar = all_assets[bench].index
+    first = sorted(str(df.index[0].date()) for df in universe.values())
     res = {"data": {**meta, "end": str(calendar[-1].date()), "masked": len(issues["masked"]),
-                    "excluded": [f"{c} {names.get(c, '')}".strip() for c in issues["excluded"]]},
+                    "excluded": [f"{c} {names.get(c, '')}".strip() for c in issues["excluded"]],
+                    "trimmed": {f"{c} {names.get(c, '')}".strip(): d for c, d in issues["trimmed"].items()},
+                    "first_dates": {c: str(all_assets[c].index[0].date()) for c in indices if c in all_assets},
+                    "universe_first_date_median": first[len(first) // 2] if first else None,
+                    "universe_first_date_latest": first[-1] if first else None},
            "cost_bps_one_way": cost * 10_000, "universe_size": len(universe), "indices": {}, "windows": []}
     for code in indices:
         if code in all_assets:
@@ -344,6 +391,8 @@ def to_markdown(res: dict, names: dict) -> str:
                 m = sw.get(key)
                 L.append(f"| {text} | {cell(m)} | {cell(sw.get(key + '_x2'))} | {cell(sw.get(key + '_delay'))} | "
                          f"{m['trades'] if m else '–'} | {m['stops'] if m else '–'} |")
+            if sw.get("high_missing_days"):
+                L += ["", f"高値が欠けていた {sw['high_missing_days']} 日は、始値と終値の高い方を高値の下限として使った。"]
             if sw.get("short_only_yearly"):
                 yr = sw["short_only_yearly"]
                 L += ["", "売りだけの年ごとの損益：" + "、".join(f"{y}年 {_p(v)}" for y, v in yr.items()), ""]
@@ -375,6 +424,9 @@ def to_markdown(res: dict, names: dict) -> str:
     L += ["## データについて", "",
           f"- 異常な動きとして欠損にした銘柄・日：{d['masked']} 件。対象から外した銘柄：{'、'.join(d['excluded']) or 'なし'}。"
           f"取得できなかった銘柄：{'、'.join(d['missing']) or 'なし'}。",
+          "- 調整の切れ目（元に戻らない異常な動き）があり、その日より前を使わなかった銘柄："
+          + ("、".join(f"{k}（{v} より前）" for k, v in d["trimmed"].items()) or "なし") + "。",
+          "- 0以下になっている値（古い日付での調整の行きすぎ）は欠損として扱った。",
           "- 対象の銘柄は現在の大型株で、過去に外れた銘柄や上場廃止の銘柄が入っていない。持ち続けた場合の成績も、ルールの成績も、良く出やすい。",
           "- 現金で待つ時間が長いので、下落が小さくなるのは当然の面がある。ルールに選ぶ力があるかは、シャープで比べる。",
           "- Yahoo Finance の非公式な取得で、古い日付ほど調整の誤りが残っている可能性がある。"]

@@ -146,3 +146,16 @@ def test_research_runs_end_to_end_on_synthetic_prices(tmp_path):
     assert "合成" in text and "| 全期間 | 8 |" in text
     research.write(res, {}, tmp_path)
     assert (tmp_path / "research_timing.json").exists()
+
+
+def test_adjustment_break_trims_older_history_instead_of_dropping_the_stock():
+    opens, closes = data.make_synthetic(["1001", "1002"], "1306", n_days=400, seed=2)
+    opens, closes = opens.copy(), closes.copy()
+    day = closes.index[150]
+    opens.loc[opens.index < day, "1001"] *= 10                # 調整の切れ目：それより前だけ10倍
+    closes.loc[closes.index < day, "1001"] *= 10
+    closes.iloc[5, closes.columns.get_loc("1002")] = -3.0     # 0以下の値
+    out, issues = research.assets({"Open": opens, "High": opens * np.nan, "Close": closes}, None)
+    assert issues["trimmed"] == {"1001": str(day.date())}
+    assert out["1001"].index[0] == day and len(out["1002"]) == 399 and len(out["1306"]) == 400
+    assert out["1306"]["h_missing"].all() and (out["1306"]["h"] >= out["1306"]["c"]).all()
