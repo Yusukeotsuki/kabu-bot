@@ -1,8 +1,4 @@
-# 【一時的】このブランチで動作確認をするために、中身を screen.yml と同じにしている。取り込む前に元へ戻す。
-# 研究用。決算の数字（J-Quants）で銘柄に点数を付け、その後の値動きと関係があるかを確かめる。
-# GitHubの「Actions」画面から手動で実行する。口座や日々の模擬売買（state/）には触れない。
-# J-Quants のAPIキーは、リポジトリの Settings → Secrets and variables → Actions に JQUANTS_API_KEY として登録する。
-# 取得したデータそのものは保存しない（J-Quants の規約で配布が禁止されているため）。保存するのは、まとめた成績だけ。
+# 過去データでの検証。GitHubの「Actions」画面から手動で実行する。
 name: backtest
 on:
   workflow_dispatch:
@@ -14,7 +10,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -24,15 +20,15 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 自動テスト
         run: python -m pytest -q
-      - name: 決算の数字を取得して検証
-        env:
-          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
-        run: python -m kabu screen
+      - name: 株価を取得
+        run: python -m kabu fetch
+      - name: 検証を実行
+        run: python -m kabu backtest
       - name: 結果を保存
         run: |
           git config user.name "kabu-bot"
           git config user.email "kabu-bot@users.noreply.github.com"
-          git add reports/research_screen.md reports/research_screen.json
-          git diff --cached --quiet || git commit -m "研究の結果（決算の数字） $(TZ=Asia/Tokyo date '+%F %H:%M')"
+          git add reports/backtest.html reports/backtest.json
+          git diff --cached --quiet || git commit -m "検証結果 $(TZ=Asia/Tokyo date +%F)"
           git pull --rebase
           git push
