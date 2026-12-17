@@ -1,6 +1,4 @@
-# 【一時的】このブランチで研究を実行するために、中身を research.yml と同じにしている。取り込む前に元へ戻す。
-# 研究用。仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる。GitHubの「Actions」画面から手動で実行する。
-# 口座や日々の模擬売買（state/）には触れない。
+# 過去データでの検証。GitHubの「Actions」画面から手動で実行する。
 name: backtest
 on:
   workflow_dispatch:
@@ -12,7 +10,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -22,13 +20,15 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 自動テスト
         run: python -m pytest -q
-      - name: 長い期間の株価を取得して検証
-        run: python -m kabu research
+      - name: 株価を取得
+        run: python -m kabu fetch
+      - name: 検証を実行
+        run: python -m kabu backtest
       - name: 結果を保存
         run: |
           git config user.name "kabu-bot"
           git config user.email "kabu-bot@users.noreply.github.com"
-          git add reports/research_timing.md reports/research_timing.json 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "研究の結果 $(TZ=Asia/Tokyo date '+%F %H:%M')"
+          git add reports/backtest.html reports/backtest.json
+          git diff --cached --quiet || git commit -m "検証結果 $(TZ=Asia/Tokyo date +%F)"
           git pull --rebase
           git push

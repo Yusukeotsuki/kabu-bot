@@ -31,6 +31,8 @@ open reports/paper.html
 
 `paper` は平日の16時以降に1日1回実行します。実行し忘れた日があっても、次に実行したときにまとめて進みます。同じ日に何度実行しても結果は変わりません。
 
+`python -m kabu research` は、仮想通貨（crypto-bot）で検証した「勢い」のルールを、2000年以降の株価で確かめます。結果は `reports/research_timing.md`。口座や日々の模擬売買には触れません。
+
 動作確認だけなら `python -m kabu demo`（乱数で作った株価を使うので、成績としては読めません）。
 
 ## 入っている戦略
@@ -71,17 +73,19 @@ open reports/paper.html
 | `kabu/strategies.py` | 戦略 |
 | `kabu/data.py` | 株価の取得と保存 |
 | `kabu/runner.py` | 検証と日々の模擬売買の進行 |
+| `kabu/timing.py`、`kabu/research.py` | 研究用：仮想通貨で検証した「勢い」のルールを株に当てはめる計算 |
 | `kabu/report.py` | レポート |
 | `tests/` | 自動テスト（`python -m pytest`） |
 
 ## GitHubで自動実行する（Macを使わない方法）
 
-`.github/workflows/` に2つの自動実行を入れてあります。実行はGitHub側のサーバーで行われます。
+`.github/workflows/` に3つの自動実行を入れてあります。実行はGitHub側のサーバーで行われます。
 
 | 名前 | いつ動くか | やること |
 |---|---|---|
 | backtest | GitHubの「Actions」画面から手動で実行 | 株価を取得して過去データで検証し、`reports/backtest.html` を保存 |
 | paper | 平日16:37（日本時間）に自動。手動でも可 | 模擬売買を1回進め、`state/` と `reports/paper.html` を保存 |
+| research | GitHubの「Actions」画面から手動で実行 | 長い期間の株価を取得して「勢い」のルールを検証し、`reports/research_timing.md` を保存 |
 
 - 取引時間中に実行しても、その日の途中の株価は使いません。終値が確定した日（16時以降なら当日、それより前なら前日）までを処理します。
 - 祝日など市場が休みの日は、新しい株価がないので何も進みません。
