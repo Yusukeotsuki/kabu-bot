@@ -57,3 +57,10 @@ windows = [
   ["2013〜2019年", "2013-01-01", "2019-12-31"],
   ["2020年〜", "2020-01-01", ""],
 ]
+
+# 研究用（`python -m kabu screen`）。決算の数字で銘柄に点数を付ける。口座や日々の模擬売買には使わない。
+# 決算の数字は J-Quants（JPX公式）。APIキーは環境変数 JQUANTS_API_KEY から読む（ここには書かない）。
+[screen]
+start = "2022-01-01"       # 株価を取得する期間の初め（決算の数字がある期間より1年以上前から）
+cache_dir = "data_cache_screen"
+requests_per_minute = 5    # J-Quants の無料プランの上限。ライトは60

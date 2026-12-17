@@ -5,6 +5,7 @@
   python -m kabu paper       日々の模擬売買を1回進め、レポートを作る
   python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
+  python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
 """
 
 from __future__ import annotations
@@ -139,6 +140,37 @@ def cmd_research(cfg, args):
     print(f"レポート: {path}")
 
 
+def cmd_screen(cfg, args):
+    from . import fundamentals, jquants, research, screen
+    sc = cfg.get("screen", {})
+    cache = sc.get("cache_dir", "data_cache_screen")
+    codes, _ = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    codes = [c for c in codes if c != bench]
+    if args.limit:                                            # 動作確認用：最初の数銘柄だけ
+        codes = codes[:args.limit]
+    wanted = [bench] + codes
+    if not args.no_fetch:
+        start = sc.get("start", cfg["data"]["start"])
+        print(f"{len(wanted)}銘柄の株価を {start} から取得します…")
+        research.fetch(wanted, start, cache)
+        screen.fetch_prices(wanted, start, cache)
+        print("決算の数字を J-Quants から取得します（無料プランは1分に5回までなので、初回は30分ほどかかります）…", flush=True)
+        info = jquants.fetch_summaries(codes, cache, per_minute=sc.get("requests_per_minute", 5))
+        print(f"取得 {info['fetched']} 銘柄、失敗 {len(info['failed'])} 銘柄")
+    frames, meta = research.load(cache)
+    prices, splits = screen.load_prices(cache)
+    fund = fundamentals.to_frame(jquants.load_summaries(codes, cache))
+    if args.diagnose:                                         # 件数だけを表示する。中身は出さない
+        print("決算の数字の状態:", json.dumps(screen.diagnose(fund, codes), ensure_ascii=False))
+        return
+    res = screen.run(cfg, fund, frames, prices, splits, codes, cutoff=settled_cutoff(),
+                     meta={"fetched_on": meta["fetched_on"]})
+    path = screen.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="kabu", description="日本株の模擬売買ツール（実際の発注はしません）")
     p.add_argument("--config", default="config.toml")
@@ -151,7 +183,11 @@ def main(argv=None):
     pr = sub.add_parser("research")
     pr.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
+    ps = sub.add_parser("screen")
+    ps.add_argument("--no-fetch", action="store_true", help="株価と決算の数字を取り直さずに計算する")
+    ps.add_argument("--diagnose", action="store_true", help="取得した決算の数字の件数だけを表示して終わる")
+    ps.add_argument("--limit", type=int, default=0, help="最初のN銘柄だけで動かす（動作確認用）")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
-     "research": cmd_research}[args.cmd](cfg, args)
+     "research": cmd_research, "screen": cmd_screen}[args.cmd](cfg, args)

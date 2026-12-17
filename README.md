@@ -33,6 +33,8 @@ open reports/paper.html
 
 `python -m kabu research` は、仮想通貨（crypto-bot）で検証した「勢い」のルールを、2000年以降の株価で確かめます。結果は `reports/research_timing.md`。口座や日々の模擬売買には触れません。
 
+`python -m kabu screen` は、決算の数字（JPX公式の J-Quants）で銘柄に点数を付け、その後の値動きと関係があるかを確かめます。結果は `reports/research_screen.md`。J-Quants のAPIキーが必要で、環境変数 `JQUANTS_API_KEY` から読みます（ファイルには書きません）。J-Quants の規約でデータの配布は禁止されているため、取得したデータそのものや銘柄ごとの数字は、Git にもレポートにも入れません。
+
 動作確認だけなら `python -m kabu demo`（乱数で作った株価を使うので、成績としては読めません）。
 
 ## 入っている戦略
@@ -73,18 +75,20 @@ open reports/paper.html
 | `kabu/strategies.py` | 戦略 |
 | `kabu/data.py` | 株価の取得と保存 |
 | `kabu/runner.py` | 検証と日々の模擬売買の進行 |
+| `kabu/jquants.py`、`kabu/fundamentals.py`、`kabu/screen.py` | 研究用：決算の数字の取得、点数の付け方、その検証 |
 | `kabu/timing.py`、`kabu/research.py` | 研究用：仮想通貨で検証した「勢い」のルールを株に当てはめる計算 |
 | `kabu/report.py` | レポート |
 | `tests/` | 自動テスト（`python -m pytest`） |
 
 ## GitHubで自動実行する（Macを使わない方法）
 
-`.github/workflows/` に3つの自動実行を入れてあります。実行はGitHub側のサーバーで行われます。
+`.github/workflows/` に4つの自動実行を入れてあります。実行はGitHub側のサーバーで行われます。
 
 | 名前 | いつ動くか | やること |
 |---|---|---|
 | backtest | GitHubの「Actions」画面から手動で実行 | 株価を取得して過去データで検証し、`reports/backtest.html` を保存 |
 | paper | 平日16:37（日本時間）に自動。手動でも可 | 模擬売買を1回進め、`state/` と `reports/paper.html` を保存 |
+| screen | GitHubの「Actions」画面から手動で実行 | 決算の数字を取得して点数の付け方を検証し、`reports/research_screen.md` を保存 |
 | research | GitHubの「Actions」画面から手動で実行 | 長い期間の株価を取得して「勢い」のルールを検証し、`reports/research_timing.md` を保存 |
 
 - 取引時間中に実行しても、その日の途中の株価は使いません。終値が確定した日（16時以降なら当日、それより前なら前日）までを処理します。

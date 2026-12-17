@@ -6,3 +6,4 @@ reports/demo.*
 .env
 *.key
 data_cache_research/
+data_cache_screen/
