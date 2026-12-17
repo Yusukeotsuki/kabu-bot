@@ -57,6 +57,57 @@ def detect(closes: pd.DataFrame, volumes: pd.DataFrame | None, universe: list[st
     return sorted(out, key=lambda x: -abs(x["z"]) if x["z"] is not None else 0.0)
 
 
+def detect_all(closes: pd.DataFrame, volumes: pd.DataFrame | None) -> dict:
+    """全部の日について、detect と同じ決まりをまとめて計算する（過去の検証用）。行=日付、列=銘柄の表を返す。
+
+    どの値も、その日までの終値と出来高だけで決まる。detect と同じ結果になることは tests で確かめている。
+    """
+    ret = closes.pct_change(fill_method=None)
+    sd = ret.shift(1).rolling(SIGMA_DAYS, min_periods=SIGMA_MIN).std()
+    z = (ret / sd.where(sd > 0)).where(ret.notna())
+    mult = pd.DataFrame(np.nan, index=closes.index, columns=closes.columns)
+    turnover = mult.copy()
+    if volumes is not None:
+        v = volumes.reindex(index=closes.index, columns=closes.columns)
+        base = v.shift(1).rolling(VOL_DAYS, min_periods=VOL_MIN).mean()
+        mult = (v.where(v > 0) / base.where(base > 0)).where(ret.notna())
+        turnover = (closes * v).rolling(VOL_DAYS, min_periods=VOL_MIN).mean()
+    move, heavy = z.abs() >= MOVE_Z, mult >= VOL_MULT
+    return {"ret": ret, "z": z, "volume_mult": mult, "turnover": turnover, "move": move, "heavy": heavy,
+            "trigger": move | heavy, "liquid": turnover >= MIN_TURNOVER}
+
+
+def lookup(closes: pd.DataFrame, volumes: pd.DataFrame | None, lag: int = 0):
+    """detect と同じ形の結果を、まとめて計算した表から引く関数を返す（過去の検証を速くするため）。
+
+    lag=1 なら、1営業日前のきっかけを返す（判定が1日遅れた場合の確認用）。
+    """
+    t = detect_all(closes, volumes)
+    pos = {d: i for i, d in enumerate(closes.index)}
+    cols = list(closes.columns)
+    arr = {k: t[k].to_numpy() for k in ("ret", "z", "volume_mult", "turnover", "move", "heavy", "liquid")}
+    px = closes.to_numpy()
+
+    def find(_closes, _volumes, universe, asof) -> list[dict]:
+        i = pos.get(pd.Timestamp(asof), -1) - lag
+        if i < 2:
+            return []
+        want, out = set(universe), []
+        for j in np.flatnonzero(arr["move"][i] | arr["heavy"][i]):
+            code = cols[j]
+            if code not in want:
+                continue
+            z, m, tv = arr["z"][i, j], arr["volume_mult"][i, j], arr["turnover"][i, j]
+            kinds = (["値動き"] if arr["move"][i, j] else []) + (["出来高"] if arr["heavy"][i, j] else [])
+            out.append({"code": code, "kinds": kinds, "ret": float(arr["ret"][i, j]),
+                        "z": None if z != z else float(z), "volume_mult": None if m != m else float(m),
+                        "turnover": None if tv != tv else float(tv), "liquid": bool(arr["liquid"][i, j]),
+                        "close": float(px[i, j])})
+        return sorted(out, key=lambda x: -abs(x["z"]) if x["z"] is not None else 0.0)
+
+    return find
+
+
 def liquid(closes: pd.DataFrame, volumes: pd.DataFrame | None, code: str, asof) -> bool:
     """asof までの直近20営業日の売買代金の平均が、5億円以上か。出来高が取れていなければ False。"""
     if volumes is None or code not in volumes.columns or code not in closes.columns:

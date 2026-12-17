@@ -77,6 +77,20 @@ def _benchmark_series(closes: pd.DataFrame, benchmark: str, dates, initial: floa
             "metrics": compute_metrics(history, [], 0.0, initial)}
 
 
+def _equal_weight_series(closes: pd.DataFrame, universe: list[str], dates, initial: float) -> dict:
+    """対象の全銘柄を、初日に同額ずつ買って持ち続けた場合（1株未満も買える前提、コストなし、入れ替えなし）。
+
+    何も選ばなかった場合の物差し。対象の銘柄は指数より良く出やすいので、指数だけと比べると甘くなる。
+    """
+    px = closes[universe].ffill().loc[dates]
+    ok = px.iloc[0].notna() & (px.iloc[0] > 0)
+    rel = px.loc[:, ok] / px.loc[:, ok].iloc[0]
+    eq = (initial * rel.mean(axis=1)).round(2)
+    history = [[d.strftime("%Y-%m-%d"), float(v), 0.0] for d, v in eq.items()]
+    return {"name": "equal_weight", "label": f"参考（対象の{int(ok.sum())}銘柄を同額で買って持つだけ）",
+            "history": history, "metrics": compute_metrics(history, [], 0.0, initial)}
+
+
 def _strategy_result(strategy: Strategy, sim: Simulator, names: dict[str, str]) -> dict:
     s = sim.state
     positions = [{"code": c, "name": names.get(c, ""), "shares": p["shares"],
@@ -108,6 +122,7 @@ def run_backtest(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe:
         "period": [dates[0].strftime("%Y-%m-%d"), dates[-1].strftime("%Y-%m-%d")],
         "universe_size": len(universe), "assumptions": _assumptions(cfg),
         "benchmark": _benchmark_series(closes, benchmark, dates, cfg["account"]["initial_cash"]),
+        "benchmark_equal": _equal_weight_series(closes, universe, dates, cfg["account"]["initial_cash"]),
         "strategies": results,
     }
 
@@ -185,6 +200,7 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
         "period": [dates[0].strftime("%Y-%m-%d"), dates[-1].strftime("%Y-%m-%d")],
         "universe_size": len(universe), "assumptions": _assumptions(cfg),
         "benchmark": _benchmark_series(closes, benchmark, dates, cfg["account"]["initial_cash"]),
+        "benchmark_equal": _equal_weight_series(closes, universe, dates, cfg["account"]["initial_cash"]),
         "strategies": results,
     }
     if volumes is not None:

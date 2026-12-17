@@ -159,6 +159,7 @@ li { margin: 2px 0; }
   const align = (hist) => { const a = new Array(dates.length).fill(null); hist.forEach(h => { const i = idx.get(h[0]); if (i != null) a[i] = h[1]; }); return a; };
   const series = R.strategies.map((s, i) => ({ label: s.label, color: 'var(--series-' + (i + 1) + ')', dash: false, v: align(s.history), m: s.metrics, s: s }));
   series.push({ label: R.benchmark.label, color: 'var(--text-secondary)', dash: true, v: align(R.benchmark.history), m: R.benchmark.metrics, s: null });
+  if (R.benchmark_equal) series.push({ label: R.benchmark_equal.label, color: 'var(--series-7)', dash: false, v: align(R.benchmark_equal.history), m: R.benchmark_equal.metrics, s: null });
 
   // ---- 凡例 ----
   series.forEach(se => {

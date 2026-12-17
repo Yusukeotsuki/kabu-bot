@@ -6,6 +6,7 @@
   python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
   python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
+  python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
   python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
 """
 
@@ -35,7 +36,7 @@ def _print_summary(result: dict) -> None:
     if result["is_synthetic"]:
         print("※ 合成データでの動作確認です。成績として読まないでください。")
     print(f"{'':<28}{'最終資産':>12}{'損益率':>9}{'年率':>9}{'最大下落':>9}{'売買':>6}")
-    rows = result["strategies"] + [result["benchmark"]]
+    rows = result["strategies"] + [result["benchmark"]] + ([result["benchmark_equal"]] if result.get("benchmark_equal") else [])
     for r in rows:
         m = r["metrics"]
         label = r["label"][:14]
@@ -123,7 +124,7 @@ def cmd_paper(cfg, args):
     if Path(ddir).exists():
         cut = result["period"][1]                             # 終値が確定している最後の日まで
         o, c = opens[opens.index <= cut], closes[closes.index <= cut]
-        sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"])
+        sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"], universe=universe)
         (Path("reports") / "decisions.md").write_text(decisions.score_markdown(sc, names), encoding="utf-8")
 
 
@@ -177,6 +178,24 @@ def cmd_research(cfg, args):
     print(f"レポート: {path}")
 
 
+def cmd_trigger_study(cfg, args):
+    from . import research, trigger_study
+    rc = cfg.get("research", {})
+    cache = rc.get("cache_dir", "data_cache_research")
+    codes, _ = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    codes = [c for c in codes if c != bench]
+    if not args.no_fetch:
+        start = rc.get("start", cfg["data"]["start"])
+        print(f"{len(codes)}銘柄の株価と出来高を {start} から取得します…")
+        research.fetch(codes, start, cache)
+    frames, meta = research.load(cache)
+    res = trigger_study.run(frames, meta, cfg, codes, rc.get("added", []), cutoff=settled_cutoff())
+    path = trigger_study.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
 def cmd_screen(cfg, args):
     from . import fundamentals, jquants, research, screen
     sc = cfg.get("screen", {})
@@ -222,6 +241,8 @@ def main(argv=None):
     pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
     pc = sub.add_parser("check-decisions")
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
+    pt = sub.add_parser("trigger-study")
+    pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     ps = sub.add_parser("screen")
     ps.add_argument("--no-fetch", action="store_true", help="株価と決算の数字を取り直さずに計算する")
     ps.add_argument("--diagnose", action="store_true", help="取得した決算の数字の件数だけを表示して終わる")
@@ -229,4 +250,5 @@ def main(argv=None):
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
-     "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions}[args.cmd](cfg, args)
+     "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions,
+     "trigger-study": cmd_trigger_study}[args.cmd](cfg, args)

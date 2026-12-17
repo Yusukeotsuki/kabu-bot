@@ -108,8 +108,12 @@ def on_time(path: str | Path, fill_day: str, committed=committed_at) -> tuple[bo
 # ---- 採点：買ったものと見送ったものの、その後の値動き ----
 
 def score(decisions_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, bench: str,
-          horizons=(5, 20)) -> dict:
-    """判断の次の営業日の始値から、h 営業日目の終値までの騰落率を、基準の指数と比べる。"""
+          horizons=(5, 20), universe: list[str] | None = None) -> dict:
+    """判断の次の営業日の始値から、h 営業日目の終値までの騰落率を、基準の指数と比べる。
+
+    universe を渡すと、対象の全銘柄の同じ期間の平均とも比べる（e5、e20）。指数だけと比べると甘くなるため。
+    """
+    uni = [c for c in (universe or []) if c in opens.columns and c in closes.columns]
     days, pos = closes.index, {d: i for i, d in enumerate(closes.index)}
     rows = []
     for p in sorted(Path(decisions_dir).glob("????-??-??.json")):
@@ -137,6 +141,11 @@ def score(decisions_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, 
                 if all(x is not None and x == x and x > 0 for x in (o, c, bo, bc)):
                     row[f"r{h}"] = float(c / o - 1)
                     row[f"x{h}"] = float(c / o - bc / bo)
+                    if uni:
+                        every = (closes.iloc[last][uni] / opens.iloc[entry][uni] - 1).replace(
+                            [float("inf"), float("-inf")], float("nan")).dropna()
+                        if len(every) >= 10:
+                            row[f"e{h}"] = float(c / o - 1 - every.mean())
             rows.append(row)
     summary = {}
     for action in ("buy", "skip"):
@@ -144,10 +153,12 @@ def score(decisions_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, 
         summary[action] = {"n": len(mine)}
         for h in horizons:
             done = [r for r in mine if f"r{h}" in r]
+            eq = [r[f"e{h}"] for r in done if f"e{h}" in r]
             summary[action][f"h{h}"] = {
                 "n": len(done),
                 "mean": sum(r[f"r{h}"] for r in done) / len(done) if done else None,
                 "excess": sum(r[f"x{h}"] for r in done) / len(done) if done else None,
+                "excess_equal": sum(eq) / len(eq) if eq else None,
                 "beat": sum(1 for r in done if r[f"x{h}"] > 0)}
     return {"horizons": list(horizons), "summary": summary, "rows": rows}
 
@@ -155,18 +166,23 @@ def score(decisions_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, 
 def score_markdown(sc: dict, names: dict) -> str:
     L = ["# Claude の判断の採点", "",
          "判断の次の営業日の始値から、5営業日目・20営業日目の終値までの騰落率。基準は指数（1306）の同じ期間。",
+         "「全銘柄との差」は、対象の全銘柄の同じ期間の平均との差。対象の銘柄は指数より良く出やすいので、こちらの方が厳しい物差し。",
          "買ったものだけでなく、見送ったものも採点する。見送りの方が良ければ、選び方が逆を向いている。",
          "**件数が少ないうちは、良くても悪くても偶然の範囲を出ない。**", "",
-         "| 判断 | 件数 | 日数 | 結果が出た件数 | 平均の騰落率 | 基準との差（平均） | 基準を上回った件数 |", "|---|---|---|---|---|---|---|"]
+         "| 判断 | 件数 | 日数 | 結果が出た件数 | 平均の騰落率 | 基準との差（平均） | 全銘柄との差（平均） | 基準を上回った件数 |",
+         "|---|---|---|---|---|---|---|---|"]
     label = {"buy": "買う", "skip": "見送る"}
     pct = lambda x: "–" if x is None else f"{x * 100:+.2f}%"
     for action in ("buy", "skip"):
         s = sc["summary"][action]
         for h in sc["horizons"]:
             v = s[f"h{h}"]
-            L.append(f"| {label[action]} | {s['n']} | {h}営業日 | {v['n']} | {pct(v['mean'])} | {pct(v['excess'])} | {v['beat']} |")
-    L += ["", "## 1件ごと", "", "| 判断の日 | 銘柄 | 判断 | 5営業日 | 基準との差 | 20営業日 | 基準との差 |", "|---|---|---|---|---|---|---|"]
+            L.append(f"| {label[action]} | {s['n']} | {h}営業日 | {v['n']} | {pct(v['mean'])} | {pct(v['excess'])} | "
+                     f"{pct(v.get('excess_equal'))} | {v['beat']} |")
+    L += ["", "## 1件ごと", "",
+          "| 判断の日 | 銘柄 | 判断 | 5営業日 | 基準との差 | 全銘柄との差 | 20営業日 | 基準との差 | 全銘柄との差 |",
+          "|---|---|---|---|---|---|---|---|---|"]
     for r in sc["rows"]:
         L.append(f"| {r['date']} | {r['code']} {names.get(r['code'], '')} | {label[r['action']]} | {pct(r.get('r5'))} | "
-                 f"{pct(r.get('x5'))} | {pct(r.get('r20'))} | {pct(r.get('x20'))} |")
+                 f"{pct(r.get('x5'))} | {pct(r.get('e5'))} | {pct(r.get('r20'))} | {pct(r.get('x20'))} | {pct(r.get('e20'))} |")
     return "\n".join(L) + "\n"

@@ -73,6 +73,29 @@ def test_signals_ignore_later_days_and_thin_stocks_are_flagged():
     assert signals.liquid(c2, thin, "A", closes.index[i]) is False and signals.liquid(c2, volumes, "A", closes.index[i])
 
 
+def test_bulk_detection_matches_the_daily_one():
+    """過去の検証で使うまとめ計算が、日々の検出と同じ結果になること。"""
+    rng = np.random.default_rng(4)
+    opens, closes, volumes = frames(n=260, seed=4)
+    closes = closes * np.exp(rng.standard_t(3, closes.shape) * 0.004)        # ときどき大きく動く
+    volumes = volumes * np.exp(rng.normal(0, 0.9, volumes.shape))
+    closes.iloc[100:104, 2] = np.nan                                          # 値のない日
+    volumes.iloc[150, 3] = 0
+    for lag in (0, 1):
+        find = signals.lookup(closes, volumes, lag=lag)
+        hits = 0
+        for i in range(lag + 3, len(closes)):
+            a = signals.detect(closes, volumes, CODES, closes.index[i - lag])
+            b = find(None, None, CODES, closes.index[i])
+            assert [x["code"] for x in a] == [x["code"] for x in b]
+            for x, y in zip(a, b):
+                assert x["kinds"] == y["kinds"] and x["liquid"] == y["liquid"]
+                for k in ("ret", "z", "volume_mult", "turnover", "close"):
+                    assert (x[k] is None and y[k] is None) or x[k] == pytest.approx(y[k], rel=1e-9)
+            hits += len(a)
+        assert hits > 20
+
+
 def test_market_state_weak_below_200_day_average():
     idx = pd.bdate_range(end="2026-12-11", periods=260)
     up = pd.Series(np.linspace(1000, 1300, 260), index=idx)
@@ -237,6 +260,7 @@ def test_paper_runs_both_accounts_writes_signals_and_is_idempotent(tmp_path):
     kw = dict(volumes=volumes, themes=THEMES, committed=early)
     first = run_paper(cfg, opens, closes, CODES, names, "合成", True, now=now, **kw)
     assert [s["name"] for s in first["strategies"]] == ["trigger", "claude"]
+    assert first["benchmark_equal"]["label"].startswith("参考（対象の6銘柄") and first["benchmark_equal"]["history"]
     sig = first["signals"]
     assert sig["date"] == "2026-12-10" and [t["code"] for t in sig["triggers"]] == ["A"]
     assert sig["triggers"][0]["name"] == "銘柄A" and sig["triggers"][0]["theme"] == "ロボ"
@@ -265,6 +289,14 @@ def test_score_compares_buys_and_skips_with_the_benchmark(tmp_path):
     assert buy["x20"] == pytest.approx(closes.iloc[i + 20]["A"] / opens.iloc[i + 1]["A"]
                                        - closes.iloc[i + 20]["1306"] / opens.iloc[i + 1]["1306"])
     assert sc["summary"]["buy"]["n"] == 1 and sc["summary"]["skip"]["h5"]["n"] == 1
+    assert "e5" not in buy                                    # 対象を渡さなければ、全銘柄との差は出さない
+    wide = pd.concat([opens] + [opens[CODES].add_suffix(str(k)) for k in range(2)], axis=1)
+    widec = pd.concat([closes] + [closes[CODES].add_suffix(str(k)) for k in range(2)], axis=1)
+    uni = [c for c in wide.columns if c != "1306"]
+    sc2 = decisions.score(tmp_path, wide, widec, "1306", universe=uni)
+    b2 = next(r for r in sc2["rows"] if r["action"] == "buy")
+    every = (widec.iloc[i + 5][uni] / wide.iloc[i + 1][uni] - 1).mean()
+    assert b2["e5"] == pytest.approx(b2["r5"] - every) and sc2["summary"]["buy"]["h5"]["excess_equal"] is not None
     assert "見送る" in decisions.score_markdown(sc, {})
     # まだ日数がたっていない判断は、結果なしとして数える
     last = closes.index[-2].strftime("%Y-%m-%d")

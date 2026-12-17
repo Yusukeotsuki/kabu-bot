@@ -51,7 +51,9 @@ def _step(sim: Simulator, day, opens: pd.DataFrame, closes: pd.DataFrame) -> tup
 # ---- きっかけに機械的に従う ----
 
 def advance_trigger(sim: Simulator, dates, opens: pd.DataFrame, closes: pd.DataFrame, volumes: pd.DataFrame | None,
-                    universe: list[str], hold_days: int = 20) -> None:
+                    universe: list[str], hold_days: int = 20, detect=signals.detect) -> None:
+    """detect は、きっかけを返す関数。日々の運用では signals.detect。過去の検証では、同じ決まりをまとめて
+    計算した signals.lookup(...) を渡して速くする。"""
     s = sim.state
     entries = s.setdefault("entries", {})                     # 銘柄 -> 買った日
     pos = {d: i for i, d in enumerate(closes.index)}
@@ -66,7 +68,7 @@ def advance_trigger(sim: Simulator, dates, opens: pd.DataFrame, closes: pd.DataF
             target = _slot(sim)
             free = sim.risk.max_positions - (len(held) - len(sells))
             buys = []
-            for sig in signals.detect(closes, volumes, universe, p):   # 値動きの大きい順
+            for sig in detect(closes, volumes, universe, p):   # 値動きの大きい順
                 if len(buys) >= free:
                     break
                 code = sig["code"]

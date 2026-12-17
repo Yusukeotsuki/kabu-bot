@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import data, timing
 
-FIELDS = ("Open", "High", "Close")
+FIELDS = ("Open", "High", "Close", "Volume")
 RULES = ("持ち続ける", "200日平均より上で持つ", "勢い（20日）", "勢い（3期間均等）", "上向きのときだけ勢い")
 TIMED = RULES[2:]
 GRID = [(lb, top, hold) for lb in (10, 20, 40, 60) for top in (1 / 3, 1 / 2) for hold in (5, 10)]
@@ -68,6 +68,8 @@ def load(cache_dir: str | Path):
         raise FileNotFoundError("研究用の株価がまだありません。`python -m kabu research` を --no-fetch なしで実行してください。")
     frames = {}
     for f in FIELDS:
+        if not (d / f"{f.lower()}.csv").exists():
+            continue
         frames[f] = pd.read_csv(d / f"{f.lower()}.csv", index_col=0, parse_dates=True)
         frames[f].columns = frames[f].columns.astype(str)
     return frames, json.loads((d / "meta.json").read_text(encoding="utf-8"))
@@ -99,7 +101,7 @@ def assets(frames: dict, cutoff: pd.Timestamp | None, max_ratio: float = 1.6):
     - 元に戻らない異常な動き（調整の切れ目）がある銘柄は、その日より前を使わない。銘柄ごと外すと、
       長い期間を取ったときに対象が大きく減るため。
     """
-    o, h, c = (frames[f].where(frames[f] > 0) for f in FIELDS)
+    o, h, c = (frames[f].where(frames[f] > 0) for f in ("Open", "High", "Close"))
     if cutoff is not None:
         o, h, c = o[o.index <= cutoff], h[h.index <= cutoff], c[c.index <= cutoff]
     thr, trimmed, ratios = float(np.log(max_ratio)), {}, {}
