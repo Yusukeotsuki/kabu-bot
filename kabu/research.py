@@ -27,12 +27,16 @@ SWITCH = {"short_only": ("売りだけ（資産の100%）", 0.0, 1.0, True),
 
 # ---- 株価の取得（始値・高値・終値。分割と配当は調整済み）----
 
+def _ticker(code: str) -> str:
+    return code if code.startswith("^") else f"{code}.T"     # ^ で始まるものは指数そのもの（例：^N225）
+
+
 def fetch(codes: list[str], start: str, cache_dir: str | Path, chunk: int = 40) -> dict:
     import yfinance as yf
 
     parts: dict[str, list] = {f: [] for f in FIELDS}
     for i in range(0, len(codes), chunk):
-        tickers = [f"{c}.T" for c in codes[i:i + chunk]]
+        tickers = [_ticker(c) for c in codes[i:i + chunk]]
         df = yf.download(tickers, start=start, auto_adjust=True, progress=False, group_by="column", threads=True)
         if df is None or df.empty:
             continue
@@ -40,7 +44,7 @@ def fetch(codes: list[str], start: str, cache_dir: str | Path, chunk: int = 40) 
             df.columns = pd.MultiIndex.from_product([df.columns, tickers[:1]])
         for f in FIELDS:
             part = df[f].copy()
-            part.columns = [str(t).replace(".T", "") for t in part.columns]
+            part.columns = [str(t).removesuffix(".T") for t in part.columns]
             parts[f].append(part)
     if not parts["Close"]:
         raise RuntimeError("株価を1件も取得できませんでした。")
