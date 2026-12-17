@@ -4,6 +4,7 @@
   python -m kabu backtest    過去データで全戦略を検証し、レポートを作る
   python -m kabu paper       日々の模擬売買を1回進め、レポートを作る
   python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
+  python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
   python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
 """
@@ -47,13 +48,14 @@ def cmd_fetch(cfg, args):
     bench = cfg["data"]["benchmark"]
     all_codes = [bench] + [c for c in codes if c != bench]
     print(f"{len(all_codes)}銘柄の株価を取得します…")
-    opens, closes, missing = data.fetch_yfinance(all_codes, cfg["data"]["start"])
+    opens, closes, missing, volumes = data.fetch_yfinance(all_codes, cfg["data"]["start"], with_volume=True)
     if bench not in closes.columns:
         raise SystemExit(f"基準の {bench} を取得できませんでした。")
     meta = {"provider": "yfinance", "fetched_at": datetime.now().isoformat(timespec="seconds"),
             "start": str(closes.index[0].date()), "end": str(closes.index[-1].date()),
             "missing": missing}
     data.save_cache(cfg["data"]["cache_dir"], opens, closes, meta)
+    data.save_volume(cfg["data"]["cache_dir"], volumes)
     print(f"保存しました: {meta['start']} 〜 {meta['end']}（{closes.shape[1]}銘柄）")
     if missing:
         print(f"取得できなかった銘柄: {', '.join(missing)}（universe.csv の見直し候補）")
@@ -102,10 +104,45 @@ def cmd_backtest(cfg, args):
 
 
 def cmd_paper(cfg, args):
+    from . import decisions
     if not args.no_fetch:
         cmd_fetch(cfg, args)
     opens, closes, universe, names, label, issues = _load_real(cfg)
-    _finish(run_paper(cfg, opens, closes, universe, names, label), "paper", issues)
+    uni = data.load_universe(cfg["data"]["universe_file"])
+    themes = {c: t for c, t in zip(uni["code"], uni["theme"]) if t}
+    volumes = data.load_volume(cfg["data"]["cache_dir"])
+    result = run_paper(cfg, opens, closes, universe, names, label, volumes=volumes, themes=themes)
+    sig = result.pop("signals", None)
+    _finish(result, "paper", issues)
+    if sig is not None:                                       # Claude が夕方に読む材料
+        Path("signals").mkdir(exist_ok=True)
+        (Path("signals") / f"{sig['date']}.json").write_text(
+            json.dumps(sig, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"きっかけ（{sig['date']}）: {len(sig['triggers'])} 件 → signals/{sig['date']}.json")
+    ddir = cfg.get("accounts", {}).get("claude", {}).get("decisions_dir", "decisions")
+    if Path(ddir).exists():
+        cut = result["period"][1]                             # 終値が確定している最後の日まで
+        o, c = opens[opens.index <= cut], closes[closes.index <= cut]
+        sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"])
+        (Path("reports") / "decisions.md").write_text(decisions.score_markdown(sc, names), encoding="utf-8")
+
+
+def cmd_check_decisions(cfg, args):
+    """Claude が書いた判断の形式を確かめる。誤りがあれば終了コード1。"""
+    from . import decisions
+    codes, _ = _universe(cfg)
+    ddir = cfg.get("accounts", {}).get("claude", {}).get("decisions_dir", "decisions")
+    path = decisions.path_for(ddir, args.date)
+    if not path.exists():
+        raise SystemExit(f"{path} がありません。")
+    doc, errs = decisions.load(ddir, args.date, codes)
+    if errs:
+        print("形式の誤り:")
+        for e in errs:
+            print(" -", e)
+        raise SystemExit(1)
+    n = {a: sum(1 for it in doc["decisions"] if it["action"] == a) for a in decisions.ACTIONS}
+    print(f"問題ありません（買う {n['buy']}、見送る {n['skip']}、続ける {n['hold']}、売る {n['sell']}）")
 
 
 def cmd_demo(cfg, args):
@@ -183,6 +220,8 @@ def main(argv=None):
     pr = sub.add_parser("research")
     pr.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
+    pc = sub.add_parser("check-decisions")
+    pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
     ps = sub.add_parser("screen")
     ps.add_argument("--no-fetch", action="store_true", help="株価と決算の数字を取り直さずに計算する")
     ps.add_argument("--diagnose", action="store_true", help="取得した決算の数字の件数だけを表示して終わる")
@@ -190,4 +229,4 @@ def main(argv=None):
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
-     "research": cmd_research, "screen": cmd_screen}[args.cmd](cfg, args)
+     "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions}[args.cmd](cfg, args)

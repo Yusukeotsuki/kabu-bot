@@ -1,7 +1,7 @@
 # 模擬売買の設定。数字を変えたらバックテストをやり直してください。
 
 [account]
-initial_cash = 1_500_000   # 元手（円）
+initial_cash = 3_000_000   # 元手（円）。2026-12-18 に150万円から変更（持ち主の指示）
 lot_size = 100             # 売買単位（日本株は100株）
 
 [costs]
@@ -42,6 +42,17 @@ lookback = 126
 skip = 21
 trend_window = 200         # 基準ETFが200日平均を下回る間は現金で待つ
 rebalance = "monthly"
+
+# きっかけで動く口座（kabu/accounts.py）。きっかけの決まりは kabu/signals.py（始める前に固定）。
+[accounts.trigger]         # 比較用：きっかけが出て、その日に上がった銘柄を機械的に買う
+hold_days = 20             # 買ってから20営業日持つ
+
+[accounts.claude]          # Claude の判断（decisions/日付.json）に従う。手順は PLAYBOOK.md
+decisions_dir = "decisions"
+theme_max = 3              # 同じテーマの銘柄は3つまで
+gap_limit = 0.07           # 前日の終値より7%以上高く始まったら、追いかけない
+stop_loss = 0.10           # 安全網：買値から10%下がって引けたら、次の営業日に売る
+weak_market_scale = 0.5    # 基準の指数が200日平均より下の間は、新しく買う金額を半分にする
 
 # 研究用（`python -m kabu research`）。口座や日々の模擬売買には使わない。
 [research]

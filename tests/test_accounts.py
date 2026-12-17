@@ -1,0 +1,272 @@
+"""きっかけの検出、きっかけで動く2つの口座、Claude の判断の確認と採点。株価と出来高は作り物。"""
+
+import json
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from kabu import accounts, decisions, signals
+from kabu.runner import new_sim, run_paper
+
+CFG = {
+    "account": {"initial_cash": 3_000_000, "lot_size": 100},
+    "costs": {"commission_bps": 10, "slippage_bps": 10},
+    "risk": {"max_positions": 5, "max_position_weight": 0.25, "max_drawdown_stop": 0.25},
+    "data": {"benchmark": "1306"},
+    "paper": {"state_dir": "state"},
+    "strategies": {},
+    "accounts": {"trigger": {"hold_days": 20}, "claude": {"decisions_dir": "decisions"}},
+}
+CODES = ["A", "B", "C", "D", "E", "F"]
+THEMES = {"A": "ロボ", "B": "ロボ", "C": "ロボ", "D": "ロボ"}
+JST = timezone(timedelta(hours=9))
+
+
+def frames(n=320, seed=0):
+    """ほぼ横ばいで小さく揺れる株価。出来高は一定（1,000円 × 100万株 = 10億円で、売買は厚い）。"""
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range(end="2026-12-11", periods=n)
+    cols = ["1306"] + CODES
+    closes = pd.DataFrame(1000 * np.cumprod(1 + rng.normal(0, 0.005, (n, len(cols))), axis=0), index=idx, columns=cols)
+    opens = closes.shift(1).fillna(1000.0)                    # 始値は前日の終値
+    volumes = pd.DataFrame(1_000_000.0, index=idx, columns=cols)
+    return opens, closes, volumes
+
+
+def jump(opens, closes, code, i, factor):
+    """i 番目の日に、終値を factor 倍にする（それ以降もその水準が続く）。"""
+    closes, opens = closes.copy(), opens.copy()
+    closes.iloc[i:, closes.columns.get_loc(code)] *= factor
+    opens.iloc[i + 1:, opens.columns.get_loc(code)] *= factor
+    return opens, closes
+
+
+# ---- きっかけ ----
+
+def test_detects_large_move_and_heavy_volume_only():
+    opens, closes, volumes = frames()
+    day = closes.index[-1]
+    assert signals.detect(closes, volumes, CODES, day) == []   # ふだんの揺れでは出ない
+    _, c2 = jump(opens, closes, "A", len(closes) - 1, 1.06)
+    v2 = volumes.copy()
+    v2.loc[day, "B"] = 5_000_000
+    got = {s["code"]: s for s in signals.detect(c2, v2, CODES, day)}
+    assert set(got) == {"A", "B"}
+    assert got["A"]["kinds"] == ["値動き"] and got["A"]["z"] > 3 and got["A"]["liquid"]
+    assert got["B"]["kinds"] == ["出来高"] and got["B"]["volume_mult"] == pytest.approx(5.0)
+
+
+def test_signals_ignore_later_days_and_thin_stocks_are_flagged():
+    opens, closes, volumes = frames()
+    i = len(closes) - 30
+    _, c2 = jump(opens, closes, "A", i, 1.06)
+    base = signals.detect(c2, volumes, CODES, closes.index[i])
+    later, later_v = c2.copy(), volumes.copy()
+    later.iloc[i + 1:] *= 1.5                                 # あとの日の株価と出来高を変えても、結果は同じ
+    later_v.iloc[i + 1:] *= 9
+    assert signals.detect(later, later_v, CODES, closes.index[i]) == base
+    assert [s["code"] for s in base] == ["A"]
+    thin = volumes * 0.1                                      # 売買代金が1億円
+    assert signals.detect(c2, thin, CODES, closes.index[i])[0]["liquid"] is False
+    assert signals.liquid(c2, thin, "A", closes.index[i]) is False and signals.liquid(c2, volumes, "A", closes.index[i])
+
+
+def test_market_state_weak_below_200_day_average():
+    idx = pd.bdate_range(end="2026-12-11", periods=260)
+    up = pd.Series(np.linspace(1000, 1300, 260), index=idx)
+    assert signals.market_state(up, idx[-1])["weak"] is False
+    assert signals.market_state(up[::-1].set_axis(idx), idx[-1])["weak"] is True
+    assert signals.market_state(up.iloc[:50], idx[49])["weak"] is None
+
+
+# ---- きっかけに機械的に従う ----
+
+def test_trigger_account_buys_next_open_after_an_up_trigger_and_sells_after_holding():
+    opens, closes, volumes = frames()
+    i = len(closes) - 40
+    opens, closes = jump(opens, closes, "A", i, 1.06)         # 上がったきっかけ
+    opens, closes = jump(opens, closes, "B", i, 0.94)         # 下がったきっかけ（買わない）
+    sim = new_sim(CFG)
+    accounts.advance_trigger(sim, closes.index[i - 1:], opens, closes, volumes, CODES, hold_days=20)
+    trades = sim.state["trades"]
+    assert [(t["code"], t["side"]) for t in trades] == [("A", "buy"), ("A", "sell")]
+    assert trades[0]["date"] == closes.index[i + 1].strftime("%Y-%m-%d")      # きっかけの次の営業日
+    assert trades[0]["price"] == pytest.approx(opens.iloc[i + 1]["A"] * 1.001, rel=1e-6)
+    assert trades[1]["date"] == closes.index[i + 22].strftime("%Y-%m-%d")     # 20営業日持って、その次の始値
+    unit = opens.iloc[i + 1]["A"] * 1.001 * 1.001 * 100                      # 100株の値段（ずれと手数料込み）
+    assert trades[0]["shares"] == int(3_000_000 * 0.20 // unit) * 100        # 300万円 × 20% で買える分
+
+
+# ---- 判断の形式 ----
+
+def good(date="2026-12-10", **over):
+    buy = {"code": "A", "action": "buy", "trigger": "値動き", "what_happened": "上方修正を発表",
+           "reason": "受注が増えている", "break_condition": "次の決算で受注が減る", "review_on": "2027-02-10",
+           "sources": ["https://example.com/ir.pdf"]}
+    buy.update(over)
+    return {"date": date, "decisions": [buy, {"code": "B", "action": "skip", "reason": "理由を確かめられない"}]}
+
+
+def test_validate_requires_reasons_sources_and_known_codes():
+    assert decisions.validate(good(), "2026-12-10", CODES) == []
+    assert decisions.validate(good(), "2026-12-11", CODES)                     # 日付が違う
+    assert decisions.validate(good(sources=[]), "2026-12-10", CODES)           # 資料なしの買い
+    assert decisions.validate(good(break_condition=" "), "2026-12-10", CODES)  # 崩れる条件なし
+    assert decisions.validate(good(code="ZZZ"), "2026-12-10", CODES)           # 対象外
+    assert decisions.validate(good(review_on="来月"), "2026-12-10", CODES)
+    assert decisions.validate(good(action="short"), "2026-12-10", CODES)
+    dup = good()
+    dup["decisions"].append({"code": "A", "action": "skip", "reason": "x"})
+    assert decisions.validate(dup, "2026-12-10", CODES)
+
+
+def test_on_time_only_before_the_open():
+    before = lambda p: datetime(2026, 12, 11, 8, 59, tzinfo=JST)
+    after = lambda p: datetime(2026, 12, 11, 9, 0, tzinfo=JST)
+    assert decisions.on_time("x.json", "2026-12-11", before)[0] is True
+    assert decisions.on_time("x.json", "2026-12-11", after)[0] is False
+    assert decisions.on_time("x.json", "2026-12-11", lambda p: None)[0] is False
+    utc = lambda p: datetime(2026, 12, 10, 23, 30, tzinfo=timezone.utc)        # 日本時間では 8:30
+    assert decisions.on_time("x.json", "2026-12-11", utc)[0] is True
+
+
+# ---- Claude の判断に従う ----
+
+def claude_run(tmp_path, docs: dict, opens, closes, volumes, start, committed=None, **kw):
+    ddir = tmp_path / "decisions"
+    ddir.mkdir(exist_ok=True)
+    for date, doc in docs.items():
+        (ddir / f"{date}.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    early = lambda p: datetime(2000, 1, 1, tzinfo=JST)
+    sim = new_sim(CFG)
+    accounts.advance_claude(sim, closes.index[start:], opens, closes, volumes, CODES, THEMES, "1306", ddir,
+                            committed=committed or early, **kw)
+    return sim
+
+
+def test_claude_buy_fills_next_open_and_keeps_the_reason(tmp_path):
+    opens, closes, volumes = frames()
+    i = len(closes) - 10
+    day = closes.index[i].strftime("%Y-%m-%d")
+    sim = claude_run(tmp_path, {day: good(day)}, opens, closes, volumes, i - 1)
+    t = sim.state["trades"]
+    assert [(x["code"], x["side"], x["date"]) for x in t] == [("A", "buy", closes.index[i + 1].strftime("%Y-%m-%d"))]
+    assert t[0]["price"] == pytest.approx(opens.iloc[i + 1]["A"] * 1.001, rel=1e-6)
+    thesis = sim.state["theses"]["A"]
+    assert thesis["break_condition"] == "次の決算で受注が減る" and thesis["decided_on"] == day
+    assert sim.state["entries"]["A"] == closes.index[i + 1].strftime("%Y-%m-%d")
+    assert "B" not in sim.state["positions"]                  # 見送りは何もしない
+
+
+def test_claude_decisions_written_after_the_open_are_not_applied(tmp_path):
+    opens, closes, volumes = frames()
+    i = len(closes) - 10
+    day = closes.index[i].strftime("%Y-%m-%d")
+    late = lambda p: datetime.combine(closes.index[i + 1].date(), datetime.min.time(), JST).replace(hour=9, minute=5)
+    sim = claude_run(tmp_path, {day: good(day)}, opens, closes, volumes, i - 1, committed=late)
+    assert sim.state["trades"] == [] and any("取引開始より後" in x["what"] for x in sim.state["log"])
+    sim = claude_run(tmp_path, {day: good(day, sources=[])}, opens, closes, volumes, i - 1)
+    assert sim.state["trades"] == [] and any("形式の誤り" in x["what"] for x in sim.state["log"])
+
+
+def test_claude_rules_gap_theme_cap_thin_and_weak_market(tmp_path):
+    opens, closes, volumes = frames()
+    i = len(closes) - 10
+    day = closes.index[i].strftime("%Y-%m-%d")
+    # 追いかけない：次の営業日の始値が7%以上高い
+    o2 = opens.copy()
+    o2.iloc[i + 1, o2.columns.get_loc("A")] = closes.iloc[i]["A"] * 1.08
+    sim = claude_run(tmp_path, {day: good(day)}, o2, closes, volumes, i - 1)
+    assert sim.state["trades"] == [] and any("追いかけない" in x["what"] for x in sim.state["log"])
+    # 売買が薄い
+    sim = claude_run(tmp_path, {day: good(day)}, opens, closes, volumes * 0.1, i - 1)
+    assert sim.state["trades"] == [] and any("売買が薄い" in x["what"] for x in sim.state["log"])
+    # 同じテーマは3つまで
+    four = {"date": day, "decisions": [dict(good(day)["decisions"][0], code=c) for c in "ABCD"]}
+    sim = claude_run(tmp_path, {day: four}, opens, closes, volumes, i - 1)
+    assert sorted(sim.state["positions"]) == ["A", "B", "C"] and any("同じテーマ" in x["what"] for x in sim.state["log"])
+    # 相場全体が弱い間は、金額を半分にする
+    weak, strong = closes.copy(), closes.copy()
+    weak["1306"] = np.linspace(2000, 1000, len(weak))
+    strong["1306"] = np.linspace(1000, 2000, len(strong))
+    sim = claude_run(tmp_path, {day: good(day)}, opens, weak, volumes, i - 1)
+    full = claude_run(tmp_path, {day: good(day)}, opens, strong, volumes, i - 1)
+    assert 0 < sim.state["positions"]["A"]["shares"] < full.state["positions"]["A"]["shares"]
+
+
+def test_claude_sell_decision_and_safety_stop(tmp_path):
+    opens, closes, volumes = frames()
+    i = len(closes) - 12
+    d0, d3 = (closes.index[k].strftime("%Y-%m-%d") for k in (i, i + 3))
+    sell = {"date": d3, "decisions": [{"code": "A", "action": "sell", "reason": "崩れる条件に当たった"}]}
+    sim = claude_run(tmp_path, {d0: good(d0), d3: sell}, opens, closes, volumes, i - 1)
+    assert [(t["side"], t["date"]) for t in sim.state["trades"]] == [
+        ("buy", closes.index[i + 1].strftime("%Y-%m-%d")), ("sell", closes.index[i + 4].strftime("%Y-%m-%d"))]
+    assert sim.state["theses"] == {} and sim.state["entries"] == {}
+    # 安全網：買ったあと12%下がって引けたら、次の営業日の始値で売る
+    o2, c2 = jump(opens, closes, "A", i + 5, 0.88)
+    (tmp_path / "decisions" / f"{d3}.json").unlink()
+    sim = claude_run(tmp_path, {d0: good(d0)}, o2, c2, volumes, i - 1)
+    assert [(t["side"], t["date"]) for t in sim.state["trades"]] == [
+        ("buy", closes.index[i + 1].strftime("%Y-%m-%d")), ("sell", closes.index[i + 6].strftime("%Y-%m-%d"))]
+    assert any("安全網" in x["what"] for x in sim.state["log"])
+
+
+def test_claude_account_ignores_prices_after_the_day_it_processes(tmp_path):
+    opens, closes, volumes = frames()
+    i = len(closes) - 10
+    day = closes.index[i].strftime("%Y-%m-%d")
+    full = claude_run(tmp_path, {day: good(day)}, opens, closes, volumes, i - 1)
+    k = i + 4
+    part = claude_run(tmp_path, {day: good(day)}, opens.iloc[:k], closes.iloc[:k], volumes.iloc[:k], i - 1)
+    assert part.state["history"] == full.state["history"][:len(part.state["history"])]
+
+
+# ---- 日々の模擬売買への組み込み ----
+
+def test_paper_runs_both_accounts_writes_signals_and_is_idempotent(tmp_path):
+    opens, closes, volumes = frames()
+    opens, closes = jump(opens, closes, "A", len(closes) - 2, 1.06)
+    cfg = {**CFG, "paper": {"state_dir": str(tmp_path / "state")},
+           "accounts": {"trigger": {"hold_days": 20}, "claude": {"decisions_dir": str(tmp_path / "decisions")}}}
+    names = {c: f"銘柄{c}" for c in CODES}
+    now = datetime(2026, 12, 10, 18, 0, tzinfo=JST)           # 最後から2番目の日まで確定
+    early = lambda p: datetime(2000, 1, 1, tzinfo=JST)
+    kw = dict(volumes=volumes, themes=THEMES, committed=early)
+    first = run_paper(cfg, opens, closes, CODES, names, "合成", True, now=now, **kw)
+    assert [s["name"] for s in first["strategies"]] == ["trigger", "claude"]
+    sig = first["signals"]
+    assert sig["date"] == "2026-12-10" and [t["code"] for t in sig["triggers"]] == ["A"]
+    assert sig["triggers"][0]["name"] == "銘柄A" and sig["triggers"][0]["theme"] == "ロボ"
+    assert sig["claude_account"]["holdings"] == [] and sig["market"]["weak"] in (True, False)
+    # きっかけを見て Claude が買いを書く → 次の日の実行で約定し、理由が保有に付く
+    (tmp_path / "decisions").mkdir()
+    (tmp_path / "decisions" / "2026-12-10.json").write_text(json.dumps(good("2026-12-10")), encoding="utf-8")
+    nxt = datetime(2026, 12, 11, 18, 0, tzinfo=JST)
+    second = run_paper(cfg, opens, closes, CODES, names, "合成", True, now=nxt, **kw)
+    again = run_paper(cfg, opens, closes, CODES, names, "合成", True, now=nxt, **kw)
+    assert json.dumps(second, sort_keys=True, default=str) == json.dumps(again, sort_keys=True, default=str)
+    held = second["signals"]["claude_account"]["holdings"]
+    assert [h["code"] for h in held] == ["A"] and held[0]["break_condition"] and held[0]["bought_on"] == "2026-12-11"
+    trig = next(s for s in second["strategies"] if s["name"] == "trigger")
+    assert [p["code"] for p in trig["positions"]] == ["A"]    # 機械的な口座も、同じきっかけで買っている
+
+
+def test_score_compares_buys_and_skips_with_the_benchmark(tmp_path):
+    opens, closes, volumes = frames()
+    i = len(closes) - 30
+    day = closes.index[i].strftime("%Y-%m-%d")
+    (tmp_path / f"{day}.json").write_text(json.dumps(good(day)), encoding="utf-8")
+    sc = decisions.score(tmp_path, opens, closes, "1306")
+    buy = next(r for r in sc["rows"] if r["action"] == "buy")
+    assert buy["r5"] == pytest.approx(closes.iloc[i + 5]["A"] / opens.iloc[i + 1]["A"] - 1)
+    assert buy["x20"] == pytest.approx(closes.iloc[i + 20]["A"] / opens.iloc[i + 1]["A"]
+                                       - closes.iloc[i + 20]["1306"] / opens.iloc[i + 1]["1306"])
+    assert sc["summary"]["buy"]["n"] == 1 and sc["summary"]["skip"]["h5"]["n"] == 1
+    assert "見送る" in decisions.score_markdown(sc, {})
+    # まだ日数がたっていない判断は、結果なしとして数える
+    last = closes.index[-2].strftime("%Y-%m-%d")
+    (tmp_path / f"{last}.json").write_text(json.dumps(good(last)), encoding="utf-8")
+    assert decisions.score(tmp_path, opens, closes, "1306")["summary"]["buy"]["h5"]["n"] == 1

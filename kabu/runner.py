@@ -14,9 +14,15 @@ except ModuleNotFoundError:  # Python 3.10 以前
 
 import pandas as pd
 
+from types import SimpleNamespace
+
+from . import accounts, decisions, signals
 from .metrics import compute_metrics
 from .sim import Costs, Risk, Simulator
 from .strategies import Strategy, build_all
+
+# 戦略の順位表ではなく、きっかけで動く口座（kabu/accounts.py）。config.toml の [accounts.名前] で有効にする
+ACCOUNT_LABELS = {"trigger": "きっかけに機械的に従う", "claude": "Claude が選ぶ"}
 
 
 def load_config(path: str | Path = "config.toml") -> dict:
@@ -119,10 +125,16 @@ def settled_cutoff(now: datetime | None = None) -> pd.Timestamp:
 
 def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: list[str],
               names: dict[str, str], data_label: str, is_synthetic: bool = False,
-              now: datetime | None = None) -> dict:
-    """保存してある状態から、まだ処理していない営業日だけを進める。何度実行しても同じ結果になる。"""
+              now: datetime | None = None, volumes: pd.DataFrame | None = None,
+              themes: dict[str, str] | None = None, committed=None) -> dict:
+    """保存してある状態から、まだ処理していない営業日だけを進める。何度実行しても同じ結果になる。
+
+    volumes（出来高）を渡すと、きっかけで動く口座（[accounts]）も進め、その日のきっかけを結果に入れる。
+    """
     cutoff = settled_cutoff(now)
     opens, closes = opens[opens.index <= cutoff], closes[closes.index <= cutoff]
+    if volumes is not None:
+        volumes = volumes[volumes.index <= cutoff]
     if closes.empty:
         raise RuntimeError("終値が確定した営業日のデータがありません。")
     benchmark = cfg["data"]["benchmark"]
@@ -141,12 +153,66 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
         path.write_text(json.dumps(sim.state, ensure_ascii=False), encoding="utf-8")
         results.append(_strategy_result(st, sim, names))
         starts.append(sim.state["history"][0][0])
+    themes = themes or {}
+    claude_state = None
+    for name, params in (cfg.get("accounts", {}) if volumes is not None else {}).items():
+        if name not in ACCOUNT_LABELS:
+            raise KeyError(f"未知の口座です: {name}")
+        path = state_dir / f"{name}.json"
+        if path.exists():
+            sim = new_sim(cfg, json.loads(path.read_text(encoding="utf-8")))
+            dates = closes.index[closes.index > pd.Timestamp(sim.last_date)]
+        else:
+            sim = new_sim(cfg)
+            dates = closes.index[-1:]
+        if name == "trigger":
+            accounts.advance_trigger(sim, dates, opens, closes, volumes, universe, params.get("hold_days", 20))
+        else:
+            accounts.advance_claude(
+                sim, dates, opens, closes, volumes, universe, themes, benchmark,
+                params.get("decisions_dir", "decisions"), theme_max=params.get("theme_max", 3),
+                gap_limit=params.get("gap_limit", 0.07), stop_loss=params.get("stop_loss", 0.10),
+                weak_market_scale=params.get("weak_market_scale", 0.5),
+                committed=committed or decisions.committed_at)
+            claude_state = sim.state
+        path.write_text(json.dumps(sim.state, ensure_ascii=False), encoding="utf-8")
+        results.append(_strategy_result(SimpleNamespace(name=name, label=ACCOUNT_LABELS[name]), sim, names))
+        starts.append(sim.state["history"][0][0])
     start = pd.Timestamp(min(starts))
     dates = closes.index[closes.index >= start]
-    return {
+    out = {
         "mode": "paper", "data_label": data_label, "is_synthetic": is_synthetic,
         "period": [dates[0].strftime("%Y-%m-%d"), dates[-1].strftime("%Y-%m-%d")],
         "universe_size": len(universe), "assumptions": _assumptions(cfg),
         "benchmark": _benchmark_series(closes, benchmark, dates, cfg["account"]["initial_cash"]),
         "strategies": results,
     }
+    if volumes is not None:
+        out["signals"] = signal_doc(cfg, closes, volumes, universe, names, themes, benchmark, claude_state)
+    return out
+
+
+def signal_doc(cfg: dict, closes: pd.DataFrame, volumes: pd.DataFrame, universe: list[str], names: dict,
+               themes: dict, benchmark: str, claude_state: dict | None) -> dict:
+    """その日のきっかけと、Claude の口座の状態。Claude が夕方に読む材料（signals/日付.json）。"""
+    day = closes.index[-1]
+    doc = {"date": day.strftime("%Y-%m-%d"),
+           "market": signals.market_state(closes[benchmark], day),
+           "triggers": signals.to_rows(signals.detect(closes, volumes, universe, day), names, themes),
+           "rules": {"max_positions": cfg["risk"]["max_positions"], **cfg.get("accounts", {}).get("claude", {})}}
+    if claude_state is not None:
+        st = claude_state
+        holdings = []
+        for code, p in st["positions"].items():
+            px = closes.loc[day].get(code)
+            px = float(px) if px == px and px is not None else st["last_close"].get(code)
+            holdings.append({"code": code, "name": names.get(code, ""), "theme": themes.get(code, ""),
+                             "shares": p["shares"], "avg_cost": round(p["avg_cost"], 1), "close": px,
+                             "pnl_pct": round((px / p["avg_cost"] - 1) * 100, 2) if px else None,
+                             "bought_on": st.get("entries", {}).get(code),
+                             **{k: v for k, v in st.get("theses", {}).get(code, {}).items()}})
+        equity = st["history"][-1][1] if st["history"] else st["cash"]
+        doc["claude_account"] = {"equity": equity, "cash": round(st["cash"]), "halted": st["halted"],
+                                 "holdings": holdings, "pending_sells": st["pending_sells"],
+                                 "log": st.get("log", [])[-15:]}
+    return doc

@@ -148,7 +148,7 @@ def summarize(months: list) -> dict:
     return out
 
 
-# ---- 元手150万円・5銘柄・100株単位での模擬（既存のシミュレーターを使う）----
+# ---- 元手・銘柄数・100株単位の制約を入れた模擬（既存のシミュレーターを使う）----
 
 class ScreenStrategy(Strategy):
     """点数の高い順に並べる。研究用で、日々の模擬売買（config.toml の [strategies]）には入れていない。"""
@@ -178,6 +178,7 @@ def simulate(cfg: dict, fund, opens, closes, prices, splits, universe: list[str]
     b = closes[bench].ffill().loc[days]
     hold = [[d.strftime("%Y-%m-%d"), float(initial * v / b.iloc[0]), 0.0] for d, v in b.items()]
     return {"start": days[0].strftime("%Y-%m-%d"), "end": days[-1].strftime("%Y-%m-%d"),
+            "initial_cash": initial, "max_positions": cfg["risk"]["max_positions"],
             "screen": compute_metrics(s["history"], s["trades"], s["costs_paid"], initial),
             "halted_on": s["halted_on"], "benchmark": compute_metrics(hold, [], 0.0, initial)}
 
@@ -293,8 +294,9 @@ def to_markdown(res: dict) -> str:
     sim = res.get("sim")
     if sim:
         a, b = sim["screen"], sim["benchmark"]
-        L += [f"## 元手150万円・5銘柄・100株単位での模擬（{sim['start']} 〜 {sim['end']}）", "",
-              "点数の高い順に、買える銘柄を5つまで持つ。月に1回入れ替える。", "",
+        man = f"{sim.get('initial_cash', 0) / 10_000:.0f}万円"
+        L += [f"## 元手{man}・{sim.get('max_positions', 5)}銘柄・100株単位での模擬（{sim['start']} 〜 {sim['end']}）", "",
+              f"点数の高い順に、買える銘柄を{sim.get('max_positions', 5)}つまで持つ。月に1回入れ替える。", "",
               "| | 損益 | 最大下落 | 売買回数 |", "|---|---|---|---|",
               f"| 決算の数字でふるいにかける | {_pct(a['total_return'])} | -{a['max_drawdown'] * 100:.1f}% | {a['n_trades']} |",
               f"| 基準（指数を買って持つだけ） | {_pct(b['total_return'])} | -{b['max_drawdown'] * 100:.1f}% | 0 |", ""]
