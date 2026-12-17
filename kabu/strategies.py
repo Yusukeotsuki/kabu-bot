@@ -37,7 +37,7 @@ class Strategy:
     def min_history(self) -> int:
         return 1
 
-    def rank(self, closes: pd.DataFrame, benchmark: pd.Series) -> list[str]:
+    def rank(self, closes: pd.DataFrame, benchmark: pd.Series) -> list[str] | None:
         raise NotImplementedError
 
 
@@ -111,7 +111,65 @@ class TrendMomentum(Momentum):
         return super().rank(closes, benchmark)
 
 
-REGISTRY = {c.name: c for c in (Momentum, Reversal, LowVol, TrendMomentum)}
+class RelativeStrength(Strategy):
+    """個別シグナルだけの対照群。地合い版と同じ日・銘柄で計算する。"""
+    name = "relative_strength"
+    label = "相対強度"
+    rebalance = "weekly"
+    use_market = False
+
+    def min_history(self):
+        return 200
+
+    def inspect(self, closes, benchmark):
+        """地合い、銘柄ごとの根拠を同じ時点で出す。取得不足と弱気を区別する。"""
+        b = benchmark.tail(205)
+        history = b.where(np.isfinite(b) & (b > 0)).dropna().tail(200)
+        panel = closes.tail(64)
+        valid = (np.isfinite(panel) & (panel > 0)).all()
+        prices = panel.loc[:, valid]
+        market = {"regime": "unknown", "valid_stocks": prices.shape[1]}
+        if (len(history) < 200 or len(panel) < 64 or not b.index.equals(closes.tail(205).index)
+                or not b.index[[-1, -21, -64]].isin(history.index).all()
+                or prices.shape[1] < self.params.get("min_valid", 1)):
+            return market, {}
+
+        last = prices.iloc[-1]
+        breadth = float((last > prices.tail(50).mean()).mean())
+        trend = float(b.iloc[-1] / history.mean() - 1)
+        ret = float(b.iloc[-1] / b.iloc[-64] - 1)
+        regime = ("strong" if trend > 0 and breadth >= 0.5 else
+                  "weak" if trend <= 0 and breadth < 0.5 else "mixed")
+        market.update(regime=regime, above_ma50_fraction=breadth,
+                      benchmark_vs_ma200=trend, benchmark_return63=ret,
+                      benchmark_return20=float(b.iloc[-1] / b.iloc[-21] - 1))
+        momentum = last / prices.iloc[0] - 1
+        short = last / prices.tail(20).mean() - 1
+        eligible = momentum[(momentum > max(0, ret)) & (short > 0)]
+        signals = {}
+        for code in eligible.sort_values(ascending=False, kind="stable").index:
+            signals[code] = {"close": float(last[code]), "return63": float(momentum[code]),
+                             "excess63": float(momentum[code] - ret),
+                             "vs_ma20": float(short[code])}
+        return market, signals
+
+    def rank(self, closes, benchmark):
+        market, signals = self.inspect(closes, benchmark)
+        if market["regime"] == "unknown":
+            return None  # 観測不足で売買しない。既存の損失上限は有効。
+        if self.use_market and market["regime"] != "strong":
+            return []
+        return list(signals)
+
+
+class MarketStrength(RelativeStrength):
+    name = "market_strength"
+    label = "地合い確認つき相対強度"
+    use_market = True
+
+
+REGISTRY = {c.name: c for c in (Momentum, Reversal, LowVol, TrendMomentum,
+                                RelativeStrength, MarketStrength)}
 
 
 def build_all(cfg_strategies: dict) -> list[Strategy]:
