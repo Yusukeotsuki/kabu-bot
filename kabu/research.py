@@ -138,9 +138,10 @@ def assets(frames: dict, cutoff: pd.Timestamp | None, max_ratio: float = 1.6):
 
 # ---- 計算 ----
 
-def rule_weights(c: np.ndarray, lookback: int = 20, top: float = timing.TOP, hold: int = timing.HOLD) -> dict:
+def rule_weights(c: np.ndarray, lookback: int = 20, top: float = timing.TOP, hold: int = timing.HOLD,
+                 lookbacks=timing.LOOKBACKS) -> dict:
     mom = timing.tranche_weights(timing.momentum_on(c, lookback, timing.WINDOW, top), hold)
-    ens = timing.ensemble_weights(c, top=top, hold=hold)
+    ens = timing.ensemble_weights(c, lookbacks=lookbacks, top=top, hold=hold)
     return {"持ち続ける": np.ones(len(c)), "200日平均より上で持つ": timing.sma_on(c), "勢い（20日）": mom,
             "勢い（3期間均等）": ens, "上向きのときだけ勢い": timing.gated(ens, timing.regime_on(c))}
 
@@ -262,6 +263,56 @@ def portfolio(universe: dict, calendar: pd.DatetimeIndex, cost: float, since: st
     return out
 
 
+LONG = (60, 125, 250)                  # 結果を見たあとに足した確認：騰落率を見る日数を長くした場合
+_ONE, _ENS, _HOLD = "勢い（20日）", "勢い（3期間均等）", "持ち続ける"
+
+
+def _trio(fn) -> dict:
+    """fn(コスト倍率, 遅れ) -> {ルール: 成績} を、通常・コスト2倍・1日遅れの3通りで呼ぶ。"""
+    return {"base": fn(1, 1), "cost_x2": fn(2, 1), "delay": fn(1, 2)}
+
+
+def followup_index(df: pd.DataFrame, cost: float) -> dict | None:
+    first = run_one(df, cost, rules=(_HOLD, _ONE, _ENS), lookback=max(LONG), lookbacks=LONG)
+    if first is None:
+        return None
+    since = str(first["dates"][0].date())
+    out = {"start": since, "end": str(first["dates"][-1].date()),
+           "hold": _row(first["rules"][_HOLD]["equity"]), "rows": {}}
+
+    def one(rule, **kw):
+        def fn(k, delay):
+            r = run_one(df, cost * k, since=since, delay=delay, rules=(rule,), **kw)
+            return _row(r["rules"][rule]["equity"], r["rules"][rule]) if r else None
+        return _trio(fn)
+
+    for lb in LONG:
+        out["rows"][f"勢い（{lb}日）"] = one(_ONE, lookback=lb)
+    out["rows"]["勢い（60・125・250日均等）"] = one(_ENS, lookbacks=LONG)
+    return out
+
+
+def followup_universe(universe: dict, calendar, cost: float, since: str) -> dict | None:
+    base = portfolio(universe, calendar, cost, since, rules=(_HOLD, _ENS), lookbacks=LONG)
+    if not base["n"]:
+        return None
+    out = {"start": base["start"], "end": base["end"], "n": base["n"], "hold": base["rules"][_HOLD], "rows": {}}
+
+    def one(rule, **kw):
+        def fn(k, delay):
+            # 3期間均等も一緒に判定させて、どの行も同じ銘柄の集まりで比べる
+            q = portfolio(universe, calendar, cost * k, since, delay=delay, rules=tuple(dict.fromkeys((rule, _ENS))),
+                          lookbacks=LONG, **kw)
+            return {**q["rules"][rule], "n": q["n"]} if q["n"] else None
+        return _trio(fn)
+
+    for lb in LONG:
+        out["rows"][f"勢い（{lb}日）"] = one(_ONE, lookback=lb)
+    out["rows"]["勢い（60・125・250日均等）"] = one(_ENS)
+    out["beats"] = beat_counts(base["per_stock"], _ENS)
+    return out
+
+
 def beat_counts(per_stock: list, rule: str) -> dict:
     hold = "持ち続ける"
     rows = [(x[rule], x[hold]) for x in per_stock if x.get(rule) and x.get(hold)]
@@ -299,7 +350,10 @@ def run(frames: dict, meta: dict, cfg: dict, cutoff: pd.Timestamp | None = None,
         if code in all_assets:
             res["indices"][code] = index_study(all_assets[code], cost)
 
+    res["followup"] = {code: followup_index(all_assets[code], cost) for code in indices if code in all_assets}
     spans = rc.get("windows", [])
+    if spans:
+        res["followup"]["universe"] = followup_universe(universe, calendar, cost, spans[0][1])
     full = None
     for label, since, until in spans:
         p = portfolio(universe, calendar, cost, since, until or None)
@@ -442,6 +496,25 @@ def to_markdown(res: dict, names: dict) -> str:
         L += _robust_md(first["rules"], first.get("cost_x2"), first.get("delay"))
         L += ["年ごとの損益：", ""] + _yearly_md(first["yearly"], RULES)
         L += _grid_md(first["grid"])
+    fu = {k: v for k, v in (res.get("followup") or {}).items() if v}
+    if fu:
+        cell = lambda m: "–" if not m else f"{_p(m['return_pct'])} / -{m['max_dd_pct']:.1f}% / {m['sharpe']}"
+        L += ["## 追加の確認：騰落率を見る日数を長くした場合", "",
+              "**上の結果を見たあとに足した条件。** 上の表で日数が長いほど成績が良かったため、60・125・250営業日（約3か月・半年・1年）を確かめた。"
+              "結果を見てから選んだ条件なので、上の表より割り引いて読む。ほかの決まり（過去245営業日の上位3分の1、5日持つ）は同じ。",
+              "各欄は 損益 / 最大下落 / シャープ。", "",
+              "| 対象 | ルール | 通常 | コスト2倍 | 判定が1日遅れ |", "|---|---|---|---|---|"]
+        for key, f in fu.items():
+            who = f"個別株 {f['n']}銘柄" if key == "universe" else key
+            who = f"{who}（{f['start']} 〜）"
+            L.append(f"| {who} | 持ち続ける | {cell(f['hold'])} | | |")
+            for name, t in f["rows"].items():
+                L.append(f"| {who} | {name} | {cell(t['base'])} | {cell(t['cost_x2'])} | {cell(t['delay'])} |")
+        if fu.get("universe", {}).get("beats"):
+            b = fu["universe"]["beats"]
+            L += ["", f"個別株を銘柄ごとに見ると、60・125・250日均等が持ち続けた場合を上回ったのは、損益で {b['return']} / {b['n']} 銘柄、"
+                      f"シャープで {b['sharpe']} / {b['n']} 銘柄。最大下落が小さかったのは {b['max_dd']} / {b['n']} 銘柄。"]
+        L.append("")
     L += ["## データについて", "",
           f"- 異常な動きとして欠損にした銘柄・日：{d['masked']} 件。対象から外した銘柄：{'、'.join(d['excluded']) or 'なし'}。"
           f"取得できなかった銘柄：{'、'.join(d['missing']) or 'なし'}。",

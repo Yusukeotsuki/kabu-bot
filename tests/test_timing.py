@@ -125,13 +125,13 @@ def test_metrics():
 
 def test_research_runs_end_to_end_on_synthetic_prices(tmp_path):
     codes = [str(1000 + i) for i in range(8)]
-    opens, closes = data.make_synthetic(codes + ["1321"], "1306", n_days=1100, seed=5)
+    opens, closes = data.make_synthetic(codes + ["1321"], "1306", n_days=1300, seed=5)
     frames = {"Open": opens, "High": np.maximum(opens, closes) * 1.002, "Close": closes}
     uni = tmp_path / "u.csv"
     uni.write_text("code,name\n" + "\n".join(f"{c},銘柄{c}" for c in codes), encoding="utf-8")
     cfg = {"costs": {"commission_bps": 10, "slippage_bps": 10},
            "data": {"benchmark": "1306", "universe_file": str(uni)},
-           "research": {"extra": ["1321"], "windows": [["全期間", "2024-06-01", ""], ["後半", "2025-06-01", ""]]}}
+           "research": {"extra": ["1321"], "windows": [["全期間", "2025-01-01", ""], ["後半", "2025-09-01", ""]]}}
     meta = {"fetched_on": "合成", "start": "x", "end": "y", "missing": []}
     res = research.run(frames, meta, cfg)
     assert set(res["indices"]) == {"1306", "1321"}
@@ -142,7 +142,11 @@ def test_research_runs_end_to_end_on_synthetic_prices(tmp_path):
     # コストを上げて成績が良くなることはない
     for r in research.TIMED:
         assert first["cost_x2"][r]["return_pct"] <= first["rules"][r]["return_pct"]
+    fu = res["followup"]
+    assert set(fu) == {"1306", "1321", "universe"} and fu["universe"]["n"] == 8
+    assert all(t["base"] and t["cost_x2"] and t["delay"] for t in fu["1306"]["rows"].values())
     text = research.to_markdown(res, {})
+    assert "追加の確認" in text
     assert "合成" in text and "| 全期間 | 8 |" in text
     research.write(res, {}, tmp_path)
     assert (tmp_path / "research_timing.json").exists()
