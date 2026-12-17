@@ -212,6 +212,11 @@ def run(cfg: dict, fund: pd.DataFrame, frames: dict, prices: pd.DataFrame, split
     universe = [c for c in universe if c in closes.columns and c not in issues["excluded"] and c != bench]
     res["data"]["price_excluded"] = len(issues["excluded"])
     res["study"] = study(fund, opens, closes, prices, splits, universe, cost, since=str(first.date()))
+    # 結果を見たあとに足した集計：決算の数字がそろっている月（最後の開示日まで）だけ。
+    # それより後の月は、当時は出ていた新しい決算が手元になく、古い決算で点数を付けている。
+    last_disc = diag["last_disclosure"]
+    res["study"]["complete_until"] = last_disc
+    res["study"]["summary_complete"] = summarize([m for m in res["study"]["months"] if m["date"] <= last_disc])
     s = res["study"]["summary"]
     if s["n_months"] and bench in closes.columns and bench not in issues["excluded"]:
         later = [d for d in month_starts(closes.index) if d > pd.Timestamp(s["end"])]   # 最後の月を持ち終える日まで
@@ -274,6 +279,17 @@ def to_markdown(res: dict) -> str:
     for g, v in s["groups"].items():
         L.append(f"| {g} | {_num(v['mean'], 3)} | {_num(v['t'])} | {v['n']} | {v['coverage_avg']:.0f} |")
     L.append("")
+    sc = res["study"].get("summary_complete") or {"n_months": 0}
+    if 0 < sc["n_months"] < s["n_months"]:
+        k = sc["cum"]
+        L += [f"### 決算の数字がそろっている月だけ（{sc['start']} 〜 {sc['end']} の {sc['n_months']} か月）", "",
+              f"**結果を見たあとに足した集計。** 取得できた決算は {res['study']['complete_until']} の開示まで。それより後の "
+              f"{s['n_months'] - sc['n_months']} か月は、当時は出ていた新しい決算が手元になく、古い決算で点数を付けている。"
+              "その月を除いた場合：", "",
+              f"- 上位5分の1 {_pct(k['top'])}（コスト込み {_pct(k['top_net'])}）、全銘柄 {_pct(k['all'])}、下位5分の1 {_pct(k['bottom'])}。",
+              f"- 上位が全銘柄を上回った月：{sc['top_beats_all']} / {sc['n_months']}。",
+              f"- 上位と下位の差は平均 {_pct(sc['spread']['mean'], 2)}（t値 {_num(sc['spread']['t'])}）、"
+              f"順位の相関は平均 {_num(sc['ic']['mean'], 3)}（t値 {_num(sc['ic']['t'])}）。", ""]
     sim = res.get("sim")
     if sim:
         a, b = sim["screen"], sim["benchmark"]
@@ -286,7 +302,8 @@ def to_markdown(res: dict) -> str:
             L += [f"損失の上限に達して {sim['halted_on']} に停止した。", ""]
     L += ["## 読み方と限界", "",
           f"- 月数が {s['n_months']} か月しかない。この長さでは、良くても悪くても偶然の範囲を出ない。仕組みが動くことの確認として読む。",
-          "- 無料プランは過去2年ぶん・12週間遅れなので、直近の約3か月は点数を付けられない。前年比の観点は、後半の約1年ぶんしか出ない。",
+          "- 無料プランは過去2年ぶん・12週間遅れ。最後の約3か月は、当時は出ていた新しい決算を使えていない。前年比の観点は、後半の約1年ぶんしか出ない。",
+          "- 観点を5つ並べて見ているので、どれか1つのt値が2前後になることは、偶然でも起こりやすい。",
           "- 対象は現在の大型株だけ（外れた銘柄や上場廃止の銘柄が入っていない）。",
           "- 銀行や保険は売上高・営業利益の形が違うため、成長と会社予想の観点が出にくい。自己資本比率でも不利になる。",
           "- 開示のあとに株式分割があった場合、1株あたりの数字を Yahoo Finance の分割の記録でそろえている。記録に誤りがあると割安の観点がずれる。",

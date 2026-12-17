@@ -132,6 +132,7 @@ def test_study_and_simulation_run_end_to_end(market, tmp_path):
     assert s["n_months"] >= 12 and set(s["groups"]) == set(fundamentals.GROUPS)
     assert s["cum"]["top_net"] <= s["cum"]["top"]             # コストを引いて良くなることはない
     assert res["sim"]["screen"]["n_trades"] > 0 and res["sim"]["start"] == s["start"]
+    assert res["study"]["summary_complete"]["n_months"] <= s["n_months"]
     text = screen.to_markdown(res)
     assert "上位5分の1" in text and "1000" not in text.replace("150万円", "").replace("100株", "")   # 銘柄ごとの数字は書かない
     screen.write(res, tmp_path)
