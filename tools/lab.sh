@@ -36,7 +36,10 @@ done
 echo "実行 $id を待っています…"
 if gh run watch "$id" --exit-status >/dev/null 2>&1; then
   git pull -q --rebase origin "$branch"
-  echo "終わりました。結果は research/ の下にあります。"
+  # スクリプトが画面に出した内容（「分析を動かす」の出力）を表示する
+  gh run view "$id" --log 2>/dev/null | awk -F'\t' '$2 == "分析を動かす" { sub(/^[^ ]+ /, "", $3); print $3 }' \
+    | sed -e '1,/^##\[endgroup\]/d' || true
+  echo "終わりました（実行 $id）。レポートを書くスクリプトなら、結果は research/ の下にあります。"
 else
   echo "失敗しました。出力の最後の部分：" >&2
   gh run view "$id" --log-failed 2>/dev/null | sed 's/^[^Z]*Z //' | tail -30 >&2
