@@ -213,6 +213,9 @@ def cmd_factors(cfg, args):
         factors.fetch_dividends(codes, start, dcache)
     frames, meta = research.load(cache)
     prices, dividends = factors.load_dividends(dcache)
+    if args.diagnose:
+        print(factors.diagnose(frames, prices, dividends, cfg, codes, cutoff=settled_cutoff()))
+        return
     res = factors.run(frames, prices, dividends, meta, cfg, codes, list(added), cutoff=settled_cutoff())
     path = factors.write(res)
     print(path.read_text(encoding="utf-8"))
@@ -284,6 +287,7 @@ def main(argv=None):
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     pf = sub.add_parser("factors")
     pf.add_argument("--no-fetch", action="store_true", help="株価と配当を取り直さずに計算する")
+    pf.add_argument("--diagnose", action="store_true", help="データの状態だけを表示して終わる（成績は計算しない）")
     pm = sub.add_parser("tsmom")
     pm.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     ps = sub.add_parser("screen")

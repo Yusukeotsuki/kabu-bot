@@ -278,6 +278,24 @@ def run(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, meta: dict,
     return res
 
 
+def diagnose(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, cfg: dict, universe: list[str], cutoff=None) -> str:
+    """データの状態だけを表示する（成績は計算しない）。取り分けた年の結果を見る前に、データの欠けを確かめるため。"""
+    opens, closes, _, issues = trigger_study.wide_frames(frames, cutoff, cfg["data"].get("max_daily_ratio", 1.6))
+    codes = [c for c in universe if c in closes.columns]
+    closes = closes[codes]
+    prices = prices.reindex(index=closes.index, columns=codes).where(closes.notna())
+    starts = [d for d in month_starts(closes.index) if d.month == 1]
+    sig = signals(closes, prices, dividends, starts)
+    L = [f"銘柄 {len(codes)}、{closes.index[0].date()}〜{closes.index[-1].date()}、切れ目より前を使わなかった銘柄 {len(issues['trimmed'])}",
+         "年の最初の月に、順位の付いた銘柄の数（候補ごと）と、配当利回りの中央値："]
+    for d in starts:
+        y = sig["A"].loc[d].dropna()
+        L.append(f"  {d.date()} 株価あり {int(closes.loc[d].notna().sum())} | " +
+                 " ".join(f"{k}:{int(sig[k].loc[d].notna().sum())}" for k in LABELS) +
+                 f" | 利回りの中央値 {y.median() * 100:.2f}% 最大 {y.max() * 100:.1f}% 無配 {int((y == 0).sum())}")
+    return "\n".join(L)
+
+
 # ---- レポート ----
 
 def _p(x, d=1):
