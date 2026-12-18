@@ -90,6 +90,7 @@ open reports/paper.html
 | `tests/` | 自動テスト（`python -m pytest`） |
 | `AGENTS.md`、`research/` | 複数のAIが作業するときの共通の決まりと、気づきを伝え合う場所（`research/FINDINGS.md` が気づきの記録） |
 | `kabu/tsmom.py` | 研究用：時系列モメンタムを論文の形で、東証のETF10本で確かめる検証（`reports/research_tsmom.md`） |
+| `ai_map/`、`kabu/ai_map.py` | 研究用：AIの進歩で得をする会社・損をする会社の地図と、出来事のたびの採点（`reports/ai_map.md`、決まりは `research/proposals/002-…`） |
 | `kabu/factors.py` | 研究用：論文にもとづく銘柄選びの候補（配当利回りなど9つ）を、株価と配当で確かめる検証（`reports/research_factors.md`、決まりは `research/proposals/001-…`） |
 | `kabu/trigger_study.py` | 研究用：きっかけのあとに株価の動きが続くかの検証（`reports/research_triggers.md`） |
 
