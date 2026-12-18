@@ -1,0 +1,69 @@
+# 分析の実験室。research/ の下の分析スクリプトを、実際の株価で動かして、結果をそのブランチに戻す。
+# Claude の作業場所からは株価を取りに行けないので、分析はここで動かす。使い方と決まりは research/lab/README.md。
+# 口座や日々の模擬売買（state/、signals/、decisions/、reports/）には触れない。秘密の値（APIキー）は渡していない。
+name: lab
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "動かすスクリプト（research/ の下の .py）"
+        required: true
+        type: string
+      args:
+        description: "スクリプトに渡す引数（空でよい）"
+        required: false
+        type: string
+        default: ""
+      refresh:
+        description: "きょう取得済みの株価があっても取り直す"
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: kabu-lab-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: きょうの日付（株価の置き場の名前に使う）
+        id: day
+        run: echo "day=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_OUTPUT"
+      - name: きょう取得済みの株価があれば使う
+        uses: actions/cache@v4
+        with:
+          path: data_cache_lab
+          key: lab-data-${{ steps.day.outputs.day }}-${{ hashFiles('universe.csv', 'config.toml') }}
+      - name: 株価を用意する
+        env:
+          LAB_REFRESH: ${{ inputs.refresh }}
+        run: |
+          if [ "$LAB_REFRESH" = "true" ]; then python -m kabu lab-data --refresh; else python -m kabu lab-data; fi
+      - name: 分析を動かす
+        env:
+          LAB_SCRIPT: ${{ inputs.script }}
+          LAB_ARGS: ${{ inputs.args }}
+        run: python -m kabu lab-run "$LAB_SCRIPT" $LAB_ARGS
+      - name: 結果をこのブランチに戻す（main では戻さない）
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "kabu-bot"
+          git config user.email "kabu-bot@users.noreply.github.com"
+          git add research
+          git diff --cached --quiet || git commit -m "分析の結果 $(TZ=Asia/Tokyo date '+%F %H:%M')"
+          git pull --rebase
+          git push
+      - name: main で動かした場合
+        if: github.ref == 'refs/heads/main'
+        run: echo "main では結果を保存しません。上の「分析を動かす」の出力を見てください。結果を残すときは、ブランチで動かします。"

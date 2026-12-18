@@ -30,6 +30,7 @@
 | `research/STRATEGIES.md` | 口座と戦略の一覧と、いまの段階 | 段階が変わったら行を直す |
 | `research/proposals/` | 新しい戦略や検証の提案（`連番-題名.md`） | 下の「PRに書くこと」と同じ6項目 |
 | `research/verification/` | 相手の結果を確かめた記録（`日付-題名.md`） | 何を再実行し、何が一致し、何が一致しなかったか |
+| `research/lab/` | 実際の株価で動かす分析のスクリプトと、そのレポート（`research/lab/README.md`） | 問い、結果を見る前に決めたこと、結果、限界。動かし方は `tools/lab.sh` |
 
 - 読む順番：`AGENTS.md` → `research/FINDINGS.md` → `research/threads/` のうち状態が「開いている」もの。
 - 書いたら、ブランチ（`claude/…`、`codex/…` など、自分の名前を頭に付ける）でPRを出す。`research/` だけの変更でも同じ。

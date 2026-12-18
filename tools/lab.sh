@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# 分析の実験室を起動して、結果を手元に取り込む。
+#   tools/lab.sh research/lab/data_health.py            いまのブランチで動かす
+#   tools/lab.sh research/lab/foo.py --refresh          株価を取り直してから動かす
+#   tools/lab.sh research/lab/foo.py -- 引数1 引数2      スクリプトに引数を渡す
+# 先に、スクリプトをコミットして push しておくこと（GitHub の上で動くので、push していない変更は使われない）。
+set -euo pipefail
+script="${1:?動かすスクリプト（research/ の下の .py）を指定してください}"; shift || true
+refresh=false; args=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --refresh) refresh=true ;;
+    --) shift; args="$*"; break ;;
+    *) echo "分からない指定：$1" >&2; exit 2 ;;
+  esac
+  shift
+done
+branch="$(git branch --show-current)"
+if [ -n "$(git status --porcelain -- "$script")" ] || [ -n "$(git log "origin/$branch..HEAD" --oneline 2>/dev/null)" ]; then
+  echo "push していない変更があります。先にコミットして push してください。" >&2; exit 2
+fi
+workflow="${LAB_WORKFLOW:-lab.yml}"
+before="$(gh run list --workflow "$workflow" --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+gh workflow run "$workflow" --ref "$branch" -f script="$script" -f args="$args" -f refresh="$refresh" >/dev/null
+id="$before"
+for _ in $(seq 1 30); do
+  sleep 3
+  id="$(gh run list --workflow "$workflow" --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+  [ "$id" != "$before" ] && break
+done
+[ "$id" = "$before" ] && { echo "起動した実行が見つかりません。" >&2; exit 1; }
+echo "実行 $id を待っています…"
+if gh run watch "$id" --exit-status >/dev/null 2>&1; then
+  git pull -q --rebase origin "$branch"
+  echo "終わりました。結果は research/ の下にあります。"
+else
+  echo "失敗しました。出力の最後の部分：" >&2
+  gh run view "$id" --log-failed 2>/dev/null | sed 's/^[^Z]*Z //' | tail -30 >&2
+  exit 1
+fi
