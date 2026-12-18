@@ -82,6 +82,14 @@ start = "2022-01-01"       # 株価を取得する期間の初め（決算の数
 cache_dir = "data_cache_screen"
 requests_per_minute = 5    # J-Quants の無料プランの上限。ライトは60
 
+# 研究用（`python -m kabu ai-map`）。AIの進歩の影響の地図と、その採点。口座や日々の模擬売買には使わない。
+# 地図の中身と採点の決まりは research/proposals/002 に固定してある。ここで変えられるのは置き場所と、株価を取る期間だけ。
+[ai_map]
+dir = "ai_map"
+version = "v1"
+cache_dir = "data_cache_aimap"
+start = "2026-01-01"
+
 # 研究用（`python -m kabu factors`）。論文にもとづく銘柄選びの候補を確かめる。口座や日々の模擬売買には使わない。
 # 候補・決まり・合格の条件は research/proposals/001 に固定してあり、コード（kabu/factors.py）に書いてある。ここで変えられるのは置き場所だけ。
 [factors]

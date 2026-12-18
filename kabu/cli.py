@@ -7,6 +7,7 @@
   python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
   python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
+  python -m kabu ai-map      AIの進歩の影響の地図と、出来事の記録を確かめる（--score で採点。口座には触れない）
   python -m kabu factors     論文にもとづく銘柄選びの候補（配当利回りなど9つ）を、過去の株価と配当で確かめる（口座には触れない。--diagnose でデータの状態だけ）
   python -m kabu tsmom       時系列モメンタムを論文の形で、東証のETF（株・債券・金・原油・REIT）で確かめる（口座には触れない）
   python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
@@ -198,6 +199,30 @@ def cmd_trigger_study(cfg, args):
     print(f"レポート: {path}")
 
 
+def cmd_ai_map(cfg, args):
+    from . import ai_map, research, trigger_study
+    ac = cfg.get("ai_map", {})
+    directory = ac.get("dir", "ai_map")
+    table = ai_map.load_map(directory, ac.get("version", "v1"))
+    events, problems = ai_map.load_events(Path(directory) / "events")
+    print(f"地図：{len(table)} 銘柄。" + "、".join(
+        f"{ch} {int((table[ch] != 0).sum())}" for ch in ai_map.CHANNELS) + f"。出来事の記録：{len(events)} 件。")
+    for line in problems:
+        print("形が正しくない記録：" + line)
+    if not args.score:
+        return
+    cache = ac.get("cache_dir", "data_cache_aimap")
+    if not args.no_fetch:
+        print(f"{len(table)}銘柄の株価を取得します…")
+        research.fetch(list(table.index), ac.get("start", "2026-01-01"), cache)
+    frames, meta = research.load(cache)
+    opens, _, _, _ = trigger_study.wide_frames(frames, settled_cutoff(), cfg["data"].get("max_daily_ratio", 1.6))
+    res = ai_map.run(table, events, problems, opens, meta)
+    path = ai_map.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
 def cmd_factors(cfg, args):
     from . import factors, research
     rc, fc = cfg.get("research", {}), cfg.get("factors", {})
@@ -285,6 +310,9 @@ def main(argv=None):
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
     pt = sub.add_parser("trigger-study")
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    pa = sub.add_parser("ai-map")
+    pa.add_argument("--score", action="store_true", help="株価を取得して採点する")
+    pa.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに採点する")
     pf = sub.add_parser("factors")
     pf.add_argument("--no-fetch", action="store_true", help="株価と配当を取り直さずに計算する")
     pf.add_argument("--diagnose", action="store_true", help="データの状態だけを表示して終わる（成績は計算しない）")
@@ -298,4 +326,4 @@ def main(argv=None):
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
      "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions,
-     "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom, "factors": cmd_factors}[args.cmd](cfg, args)
+     "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom, "factors": cmd_factors, "ai-map": cmd_ai_map}[args.cmd](cfg, args)
