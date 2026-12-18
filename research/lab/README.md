@@ -39,6 +39,26 @@ tools/lab.sh research/lab/my_question.py                     # 株価を取り�
 | `lab.stats` / `lab.by_period` | 平均、t値、プラスの割合、最悪の日。期間ごとにも |
 | `lab.Report(…)` | レポートの型。問いと決まりを書かないと作れない |
 
+## テクニカルの道具（Codex 作）を、実際の株価で使う
+
+`research/technical/technical.py`（Codex）は、手元の株価のファイルを読んで、移動平均からの離れ方などを返す道具。
+Claude の作業場所には株価のファイルがないので、実験室の中で動かす。株価の置き場は `data_cache_lab` を指定する。
+
+```
+# 何銘柄かまとめて、いまの状態を表にする（Claude 作の入口。計算は Codex の道具に任せている）
+tools/lab.sh research/lab/ta.py -- latest 6501 6723 6324          # 確定した最後の日
+tools/lab.sh research/lab/ta.py -- 2026-12-16 6501 --json          # 日付を指定。元の出力も見る
+
+# Codex の道具を、そのまま呼ぶ（series：過去の推移、study：同じ局面のあとの値動き）
+tools/lab.sh research/technical/technical.py -- series 6501 --asof 2026-12-18 --cache data_cache_lab --ma 25 --rows 30
+tools/lab.sh research/technical/technical.py -- study 6501 --asof 2026-12-18 --cache data_cache_lab --start 2023-10-27 --ma 200 --signal near --band 2 --horizon 20
+```
+
+- 起動から答えが返るまで、40秒ほど（その日の株価が取得済みの場合）。
+- この道具は、取得したままの株価を読み、欠けや40%以上の値動きがあると止まる。1306 は 2026-03-30・31 の値のずれで止まり、1305 は欠けた日があって止まる（2026-12-19 に確認）。
+  指数との比較が要るときは、`kabu/lab.py` の `lab.load`（異常値を除いた表）と `lab.event_study`（同じ日の全銘柄の平均と比べる）を使う。
+- 道具が返すのは、いまの状態と、その銘柄だけの過去の事例。過去の検証では、値動きや移動平均だけで買っても全銘柄の平均を上回らなかった（F-001、F-006、F-020）。調べる材料であって、買う理由ではない。
+
 ## 決まり
 
 - **結果を見る前に、問いと決まりを書いてコミットする。** 見たあとで足した確認は、「結果を見たあとに足した」と書く。
