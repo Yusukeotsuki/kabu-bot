@@ -120,3 +120,33 @@ def test_lab_run_passes_option_like_arguments_through_to_the_script(tmp_path, mo
     assert capsys.readouterr().out.strip() == "study|6501|--asof|2026-12-18|--ma|200"
     cli.main(["lab-run", "research/echo.py"])
     assert capsys.readouterr().out.strip() == ""
+
+
+def test_only_report_files_under_research_are_passed_between_jobs(tmp_path):
+    import importlib.util
+    import subprocess
+    spec = importlib.util.spec_from_file_location("lab_files", ROOT / "tools" / "lab_files.py")
+    lf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lf)
+    repo, out, dst = tmp_path / "repo", tmp_path / "out", tmp_path / "dst"
+    for d in (repo / "research" / "lab", repo / "state", out, dst / "research"):
+        d.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    (repo / "research" / "lab" / "old.md").write_text("前からある")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"], cwd=repo, check=True)
+    (repo / "research" / "lab" / "new.md").write_text("レポート")
+    (repo / "research" / "lab" / "new.json").write_text("{}")
+    (repo / "research" / "lab" / "new.py").write_text("print(1)")           # スクリプトは通さない
+    (repo / "research" / "lab" / "big.md").write_text("x" * (lf.MAX_BYTES + 1))
+    (repo / "state" / "claude.json").write_text("{}")                        # research/ の外は通さない
+    (repo / "research" / "lab" / "link.md").symlink_to(repo / "state" / "claude.json")
+    assert lf.collect(out, repo) == ["research/lab/new.json", "research/lab/new.md"]
+    # 受け取る側：途中で紛れ込んだファイルがあっても、research/ の下の .md と .json しか受け取らない
+    (out / "state").mkdir()
+    (out / "state" / "claude.json").write_text("{}")
+    (out / "research" / "evil.py").write_text("print(1)")
+    (out / "config.toml").write_text("x")
+    assert lf.accept(out, dst) == ["research/lab/new.json", "research/lab/new.md"]
+    assert sorted(str(p.relative_to(dst)) for p in dst.rglob("*") if p.is_file()) == ["research/lab/new.json", "research/lab/new.md"]
+    assert not lf.allowed("research/../state/x.md", out) and not lf.allowed("/etc/passwd.md", out)

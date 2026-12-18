@@ -1,5 +1,9 @@
 # 分析の実験室。research/ の下の分析スクリプトを、実際の株価で動かして、結果をそのブランチに戻す。
 # Claude の作業場所からは株価を取りに行けないので、分析はここで動かす。使い方と決まりは research/lab/README.md。
+#
+# 権限は2つの仕事に分けてある：
+#   run  … スクリプトを動かす。リポジトリは読むだけ（書き込みの権限も、GitHub の認証情報も持たない）。
+#   save … run が作ったレポートを受け取り、research/ の下の .md と .json だけをコミットする。スクリプトは動かさない。
 # 口座や日々の模擬売買（state/、signals/、decisions/、reports/）には触れない。秘密の値（APIキー）は渡していない。
 name: lab
 on:
@@ -19,8 +23,7 @@ on:
         required: false
         type: boolean
         default: false
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: kabu-lab-${{ github.ref }}
   cancel-in-progress: false
@@ -28,10 +31,14 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -55,15 +62,38 @@ jobs:
           LAB_SCRIPT: ${{ inputs.script }}
           LAB_ARGS: ${{ inputs.args }}
         run: python -m kabu lab-run "$LAB_SCRIPT" -- $LAB_ARGS
-      - name: 結果をこのブランチに戻す（main では戻さない）
-        if: github.ref != 'refs/heads/main'
+      - name: 新しくできたレポートを集める（research/ の下の .md と .json だけ）
+        id: collect
         run: |
+          python tools/lab_files.py collect "$RUNNER_TEMP/lab-out"
+          echo "changed=$(find "$RUNNER_TEMP/lab-out" -type f | wc -l | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - name: レポートを次の仕事に渡す
+        if: steps.collect.outputs.changed != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-out
+          path: ${{ runner.temp }}/lab-out
+          retention-days: 1
+          if-no-files-found: error
+  save:
+    needs: run
+    if: needs.run.outputs.changed != '0' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab-out
+          path: ${{ runner.temp }}/lab-out
+      - name: research/ の下の .md と .json だけをコミットする
+        run: |
+          python tools/lab_files.py accept "$RUNNER_TEMP/lab-out"
           git config user.name "kabu-bot"
           git config user.email "kabu-bot@users.noreply.github.com"
-          git add research
+          git add -- research
           git diff --cached --quiet || git commit -m "分析の結果 $(TZ=Asia/Tokyo date '+%F %H:%M')"
           git pull --rebase
           git push
-      - name: main で動かした場合
-        if: github.ref == 'refs/heads/main'
-        run: echo "main では結果を保存しません。上の「分析を動かす」の出力を見てください。結果を残すときは、ブランチで動かします。"
