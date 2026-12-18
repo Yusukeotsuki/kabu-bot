@@ -1,0 +1,57 @@
+{
+ "date": "2026-12-18",
+ "market": {
+  "weak": true,
+  "close": 404.29998779296875,
+  "avg200": 408.88808074951174,
+  "ret5": 0.018644479743716857,
+  "ret20": 0.0052212220840424095,
+  "ret60": -0.05404774551566893
+ },
+ "triggers": [
+  {
+   "code": "6723",
+   "name": "ルネサスエレクトロニクス",
+   "theme": "フィジカルAI",
+   "kinds": [
+    "出来高"
+   ],
+   "ret_pct": -8.02,
+   "z": -1.9,
+   "volume_mult": 3.7,
+   "turnover_oku": 344.3,
+   "liquid": true,
+   "close": 2659.5
+  },
+  {
+   "code": "6324",
+   "name": "ハーモニック・ドライブ・システムズ",
+   "theme": "フィジカルAI",
+   "kinds": [
+    "出来高"
+   ],
+   "ret_pct": 0.05,
+   "z": 0.0,
+   "volume_mult": 4.0,
+   "turnover_oku": 116.5,
+   "liquid": true,
+   "close": 5980.0
+  }
+ ],
+ "rules": {
+  "max_positions": 5,
+  "decisions_dir": "decisions",
+  "theme_max": 3,
+  "gap_limit": 0.07,
+  "stop_loss": 0.1,
+  "weak_market_scale": 0.5
+ },
+ "claude_account": {
+  "equity": 3000000.0,
+  "cash": 3000000,
+  "halted": false,
+  "holdings": [],
+  "pending_sells": [],
+  "log": []
+ }
+}
