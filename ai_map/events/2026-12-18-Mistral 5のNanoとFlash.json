@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-18",
+ "title": "Mistralが、NVIDIAと共同で学習した公開モデル Mistral 5 Nano と Flash を公開",
+ "what": "仏Mistralが12月17日（日本時間18日未明）、重みを公開した2つの新しいモデル Mistral 5 Flash（4220億パラメータ）と Nano（950億パラメータ）をプレビューとして公開した。どちらもNVIDIAと共同でゼロから学習した。Mistralは、Flash が DeepSeek V4.1 Flash と同等、Nano が Claude Haiku 5.5 と同等としている（会社の主張。Kimi K3.1 には届かないとも述べている）。Nano はNVIDIAのH100 1枚で動く。",
+ "channels": {
+  "K": 1
+ },
+ "sources": [
+  "https://techcrunch.com/2026/12/17/mistral-takes-aim-at-chinas-open-ai-dominance-with-two-new-models/",
+  "https://www.trendingtopics.eu/mistral-5-nvidia-china-open-weight-models/"
+ ],
+ "written_by": "Claude",
+ "note": "報道が出たのは日本時間12月18日 3:12〜3:29。公式の発表文は確かめられず、報道2件で確かめた。性能の比較は会社の主張で、第三者の評価は公開の時点で出そろっていない。"
+}

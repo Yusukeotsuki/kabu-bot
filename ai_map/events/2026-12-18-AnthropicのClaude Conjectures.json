@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-18",
+ "title": "Anthropicが、Claudeが見つけた生物学の仮説の公開カタログと、最大1億ドルの検証助成を発表",
+ "what": "Anthropicが米国時間12月17日、Claudeを使って見つけた生物学の仮説（まだ実験で確かめられていないもの）数百件を公開カタログ「Claude Conjectures」として出し、検証する研究者に総額で最大1億ドルを助成すると発表した。1件につき現金12万ドルとClaudeの利用枠10万ドル。Anthropicは、うち4件に予備的な裏づけがあるとしている。報道によると公開時点で270件、いずれも査読前。",
+ "channels": {
+  "D": 1
+ },
+ "sources": [
+  "https://www.anthropic.com/conjectures",
+  "https://siliconangle.com/2026/12/17/anthropic-launches-claude-conjectures-biology-catalog-with-up-to-100m-in-grants/"
+ ],
+ "written_by": "Claude",
+ "note": "Anthropicのページの日付は米国の12月17日で、時刻は書かれていない。確かめられたいちばん早い報道は日本時間12月18日 7:29。日本時間の12月18日として記録した。"
+}
