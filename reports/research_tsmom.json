@@ -1,0 +1,861 @@
+{
+ "data": {
+  "provider": "yfinance",
+  "fetched_on": "2026-12-18",
+  "start": "2008-01-04",
+  "end": "2026-12-17",
+  "missing": [],
+  "first_dates": {
+   "1305": "2008-01-04",
+   "1680": "2010-01-21",
+   "1681": "2010-01-21",
+   "1677": "2009-09-24",
+   "2510": "2017-12-06",
+   "1482": "2016-05-25",
+   "1326": "2009-01-05",
+   "1671": "2009-07-30",
+   "1343": "2008-09-16",
+   "2515": "2017-12-06"
+  },
+  "trimmed": {
+   "1326": "2009-01-05"
+  }
+ },
+ "assets": [
+  {
+   "code": "1305",
+   "name": "iFreeETF TOPIX（年1回決算型）",
+   "kind": "日本株",
+   "first": "2008-01-04"
+  },
+  {
+   "code": "1680",
+   "name": "上場インデックスファンド海外先進国株式（MSCI-KOKUSAI）",
+   "kind": "先進国株",
+   "first": "2010-01-21"
+  },
+  {
+   "code": "1681",
+   "name": "上場インデックスファンド海外新興国株式（MSCIエマージング）",
+   "kind": "新興国株",
+   "first": "2010-01-21"
+  },
+  {
+   "code": "1677",
+   "name": "上場インデックスファンド海外債券（FTSE WGBI）毎月分配型",
+   "kind": "外国債券",
+   "first": "2009-09-24"
+  },
+  {
+   "code": "2510",
+   "name": "NEXT FUNDS 国内債券・NOMURA-BPI総合連動型上場投信",
+   "kind": "国内債券（2017年〜）",
+   "first": "2017-12-06"
+  },
+  {
+   "code": "1482",
+   "name": "iシェアーズ・コア 米国債7-10年 ETF（為替ヘッジあり）",
+   "kind": "米国債・為替ヘッジあり（2016年〜）",
+   "first": "2016-05-25"
+  },
+  {
+   "code": "1326",
+   "name": "SPDRゴールド・シェア",
+   "kind": "金",
+   "first": "2009-01-05"
+  },
+  {
+   "code": "1671",
+   "name": "WTI原油価格連動型上場投信",
+   "kind": "原油",
+   "first": "2009-07-30"
+  },
+  {
+   "code": "1343",
+   "name": "NEXT FUNDS 東証REIT指数連動型上場投信",
+   "kind": "国内REIT",
+   "first": "2008-09-16"
+  },
+  {
+   "code": "2515",
+   "name": "NEXT FUNDS 外国REIT・S&P先進国REIT指数（除く日本・為替ヘッジなし）連動型上場投信",
+   "kind": "外国REIT（2017年〜）",
+   "first": "2017-12-06"
+  }
+ ],
+ "cost_bps_one_way": 20.0,
+ "holdout_from": "2020-01-01",
+ "dev": {
+  "main": {
+   "tsmom": {
+    "return_pct": 47.4,
+    "cagr_pct": 4.4,
+    "max_dd_pct": 12.5,
+    "sharpe": 0.66,
+    "trades": 546,
+    "invested_pct": 62,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   },
+   "hold_invvol": {
+    "return_pct": 60.1,
+    "cagr_pct": 5.4,
+    "max_dd_pct": 20.0,
+    "sharpe": 0.59,
+    "trades": 806,
+    "invested_pct": 99,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   },
+   "hold_equal": {
+    "return_pct": 59.6,
+    "cagr_pct": 5.3,
+    "max_dd_pct": 26.1,
+    "sharpe": 0.5,
+    "trades": 806,
+    "invested_pct": 99,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   },
+   "tsmom_equal": {
+    "return_pct": 41.7,
+    "cagr_pct": 4.0,
+    "max_dd_pct": 13.3,
+    "sharpe": 0.55,
+    "trades": 546,
+    "invested_pct": 61,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   },
+   "tsmom_ls": {
+    "return_pct": 23.7,
+    "cagr_pct": 2.4,
+    "max_dd_pct": 15.2,
+    "sharpe": 0.34,
+    "trades": 806,
+    "invested_pct": 62,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   }
+  },
+  "cost_x2": {
+   "tsmom": {
+    "return_pct": 41.7,
+    "cagr_pct": 3.9,
+    "max_dd_pct": 12.9,
+    "sharpe": 0.6,
+    "trades": 546,
+    "invested_pct": 62,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   }
+  },
+  "delay": {
+   "tsmom": {
+    "return_pct": 46.8,
+    "cagr_pct": 4.4,
+    "max_dd_pct": 12.4,
+    "sharpe": 0.65,
+    "trades": 546,
+    "invested_pct": 62,
+    "start": "2011-02-02",
+    "end": "2019-12-30"
+   }
+  },
+  "grid": {
+   "61": {
+    "tsmom": {
+     "return_pct": 31.3,
+     "cagr_pct": 3.1,
+     "max_dd_pct": 16.8,
+     "sharpe": 0.47,
+     "trades": 612,
+     "invested_pct": 61,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom_equal": {
+     "return_pct": 29.5,
+     "cagr_pct": 2.9,
+     "max_dd_pct": 20.8,
+     "sharpe": 0.4,
+     "trades": 612,
+     "invested_pct": 60,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "122": {
+    "tsmom": {
+     "return_pct": 46.1,
+     "cagr_pct": 4.3,
+     "max_dd_pct": 18.0,
+     "sharpe": 0.63,
+     "trades": 583,
+     "invested_pct": 63,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom_equal": {
+     "return_pct": 44.2,
+     "cagr_pct": 4.1,
+     "max_dd_pct": 20.4,
+     "sharpe": 0.56,
+     "trades": 583,
+     "invested_pct": 62,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "184": {
+    "tsmom": {
+     "return_pct": 38.9,
+     "cagr_pct": 3.7,
+     "max_dd_pct": 15.1,
+     "sharpe": 0.56,
+     "trades": 569,
+     "invested_pct": 62,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom_equal": {
+     "return_pct": 35.1,
+     "cagr_pct": 3.4,
+     "max_dd_pct": 18.9,
+     "sharpe": 0.46,
+     "trades": 569,
+     "invested_pct": 63,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "245": {
+    "tsmom": {
+     "return_pct": 47.4,
+     "cagr_pct": 4.4,
+     "max_dd_pct": 12.5,
+     "sharpe": 0.66,
+     "trades": 546,
+     "invested_pct": 62,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom_equal": {
+     "return_pct": 41.7,
+     "cagr_pct": 4.0,
+     "max_dd_pct": 13.3,
+     "sharpe": 0.55,
+     "trades": 546,
+     "invested_pct": 61,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   }
+  },
+  "per_asset": {
+   "1305": {
+    "hold": {
+     "return_pct": 114.2,
+     "cagr_pct": 8.8,
+     "max_dd_pct": 28.3,
+     "sharpe": 0.54,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 77.0,
+     "cagr_pct": 6.5,
+     "max_dd_pct": 28.3,
+     "sharpe": 0.49,
+     "trades": 74,
+     "invested_pct": 64,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "1680": {
+    "hold": {
+     "return_pct": 183.0,
+     "cagr_pct": 12.3,
+     "max_dd_pct": 27.7,
+     "sharpe": 0.78,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 102.6,
+     "cagr_pct": 8.2,
+     "max_dd_pct": 24.7,
+     "sharpe": 0.67,
+     "trades": 82,
+     "invested_pct": 71,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "1681": {
+    "hold": {
+     "return_pct": 28.9,
+     "cagr_pct": 2.9,
+     "max_dd_pct": 38.0,
+     "sharpe": 0.24,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 4.8,
+     "cagr_pct": 0.5,
+     "max_dd_pct": 26.2,
+     "sharpe": 0.11,
+     "trades": 66,
+     "invested_pct": 55,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "1677": {
+    "hold": {
+     "return_pct": 41.7,
+     "cagr_pct": 4.0,
+     "max_dd_pct": 16.4,
+     "sharpe": 0.54,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 58.2,
+     "cagr_pct": 5.2,
+     "max_dd_pct": 8.2,
+     "sharpe": 0.92,
+     "trades": 67,
+     "invested_pct": 58,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "2510": {
+    "hold": {
+     "return_pct": 1.8,
+     "cagr_pct": 1.6,
+     "max_dd_pct": 3.6,
+     "sharpe": 0.48,
+     "trades": 13,
+     "invested_pct": 99,
+     "start": "2018-12-04",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 1.8,
+     "cagr_pct": 1.6,
+     "max_dd_pct": 3.6,
+     "sharpe": 0.48,
+     "trades": 13,
+     "invested_pct": 99,
+     "start": "2018-12-04",
+     "end": "2019-12-30"
+    }
+   },
+   "1482": {
+    "hold": {
+     "return_pct": 0.4,
+     "cagr_pct": 0.1,
+     "max_dd_pct": 8.8,
+     "sharpe": 0.05,
+     "trades": 31,
+     "invested_pct": 99,
+     "start": "2017-06-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 1.0,
+     "cagr_pct": 0.4,
+     "max_dd_pct": 4.9,
+     "sharpe": 0.12,
+     "trades": 15,
+     "invested_pct": 43,
+     "start": "2017-06-02",
+     "end": "2019-12-30"
+    }
+   },
+   "1326": {
+    "hold": {
+     "return_pct": 45.2,
+     "cagr_pct": 4.2,
+     "max_dd_pct": 23.7,
+     "sharpe": 0.35,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": -4.9,
+     "cagr_pct": -0.6,
+     "max_dd_pct": 35.9,
+     "sharpe": 0.03,
+     "trades": 80,
+     "invested_pct": 62,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "1671": {
+    "hold": {
+     "return_pct": -50.7,
+     "cagr_pct": -7.5,
+     "max_dd_pct": 75.5,
+     "sharpe": -0.09,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": -3.1,
+     "cagr_pct": -0.4,
+     "max_dd_pct": 34.3,
+     "sharpe": 0.05,
+     "trades": 51,
+     "invested_pct": 40,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "1343": {
+    "hold": {
+     "return_pct": 141.7,
+     "cagr_pct": 10.3,
+     "max_dd_pct": 28.2,
+     "sharpe": 0.71,
+     "trades": 107,
+     "invested_pct": 99,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": 89.9,
+     "cagr_pct": 7.4,
+     "max_dd_pct": 25.7,
+     "sharpe": 0.58,
+     "trades": 85,
+     "invested_pct": 74,
+     "start": "2011-02-02",
+     "end": "2019-12-30"
+    }
+   },
+   "2515": {
+    "hold": {
+     "return_pct": 9.7,
+     "cagr_pct": 9.1,
+     "max_dd_pct": 12.8,
+     "sharpe": 0.61,
+     "trades": 13,
+     "invested_pct": 99,
+     "start": "2018-12-04",
+     "end": "2019-12-30"
+    },
+    "tsmom": {
+     "return_pct": -0.9,
+     "cagr_pct": -0.9,
+     "max_dd_pct": 12.8,
+     "sharpe": 0.01,
+     "trades": 13,
+     "invested_pct": 92,
+     "start": "2018-12-04",
+     "end": "2019-12-30"
+    }
+   }
+  }
+ },
+ "holdout": {
+  "main": {
+   "tsmom": {
+    "return_pct": 32.9,
+    "cagr_pct": 4.2,
+    "max_dd_pct": 10.3,
+    "sharpe": 0.82,
+    "trades": 621,
+    "invested_pct": 57,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   },
+   "hold_invvol": {
+    "return_pct": 41.1,
+    "cagr_pct": 5.1,
+    "max_dd_pct": 13.9,
+    "sharpe": 0.8,
+    "trades": 839,
+    "invested_pct": 99,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   },
+   "hold_equal": {
+    "return_pct": 89.9,
+    "cagr_pct": 9.7,
+    "max_dd_pct": 25.7,
+    "sharpe": 0.91,
+    "trades": 839,
+    "invested_pct": 99,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   },
+   "tsmom_equal": {
+    "return_pct": 59.3,
+    "cagr_pct": 7.0,
+    "max_dd_pct": 16.2,
+    "sharpe": 0.86,
+    "trades": 621,
+    "invested_pct": 68,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   },
+   "tsmom_ls": {
+    "return_pct": 18.9,
+    "cagr_pct": 2.5,
+    "max_dd_pct": 8.3,
+    "sharpe": 0.51,
+    "trades": 839,
+    "invested_pct": 57,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   }
+  },
+  "cost_x2": {
+   "tsmom": {
+    "return_pct": 29.5,
+    "cagr_pct": 3.8,
+    "max_dd_pct": 10.4,
+    "sharpe": 0.75,
+    "trades": 621,
+    "invested_pct": 57,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   }
+  },
+  "delay": {
+   "tsmom": {
+    "return_pct": 31.2,
+    "cagr_pct": 4.0,
+    "max_dd_pct": 11.0,
+    "sharpe": 0.78,
+    "trades": 621,
+    "invested_pct": 57,
+    "start": "2020-01-07",
+    "end": "2026-12-17"
+   }
+  },
+  "per_asset": {
+   "1305": {
+    "hold": {
+     "return_pct": 159.9,
+     "cagr_pct": 14.8,
+     "max_dd_pct": 29.2,
+     "sharpe": 0.8,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": 81.9,
+     "cagr_pct": 9.0,
+     "max_dd_pct": 23.4,
+     "sharpe": 0.59,
+     "trades": 79,
+     "invested_pct": 85,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1680": {
+    "hold": {
+     "return_pct": 215.6,
+     "cagr_pct": 18.1,
+     "max_dd_pct": 35.8,
+     "sharpe": 0.93,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": 147.2,
+     "cagr_pct": 14.0,
+     "max_dd_pct": 35.8,
+     "sharpe": 0.77,
+     "trades": 83,
+     "invested_pct": 96,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1681": {
+    "hold": {
+     "return_pct": 121.9,
+     "cagr_pct": 12.2,
+     "max_dd_pct": 36.0,
+     "sharpe": 0.64,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": 76.9,
+     "cagr_pct": 8.6,
+     "max_dd_pct": 21.0,
+     "sharpe": 0.55,
+     "trades": 70,
+     "invested_pct": 76,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1677": {
+    "hold": {
+     "return_pct": 39.6,
+     "cagr_pct": 4.9,
+     "max_dd_pct": 9.1,
+     "sharpe": 0.66,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": 28.9,
+     "cagr_pct": 3.7,
+     "max_dd_pct": 9.1,
+     "sharpe": 0.53,
+     "trades": 81,
+     "invested_pct": 92,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "2510": {
+    "hold": {
+     "return_pct": -15.7,
+     "cagr_pct": -2.4,
+     "max_dd_pct": 19.6,
+     "sharpe": -0.41,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": -3.7,
+     "cagr_pct": -0.5,
+     "max_dd_pct": 4.6,
+     "sharpe": -0.27,
+     "trades": 16,
+     "invested_pct": 14,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1482": {
+    "hold": {
+     "return_pct": -23.2,
+     "cagr_pct": -3.7,
+     "max_dd_pct": 33.6,
+     "sharpe": -0.47,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": -5.5,
+     "cagr_pct": -0.8,
+     "max_dd_pct": 15.7,
+     "sharpe": -0.18,
+     "trades": 32,
+     "invested_pct": 32,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1326": {
+    "hold": {
+     "return_pct": 237.4,
+     "cagr_pct": 19.2,
+     "max_dd_pct": 34.3,
+     "sharpe": 1.04,
+     "trades": 83,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": 240.6,
+     "cagr_pct": 19.4,
+     "max_dd_pct": 27.8,
+     "sharpe": 1.07,
+     "trades": 80,
+     "invested_pct": 94,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1671": {
+    "hold": {
+     "return_pct": 109.9,
+     "cagr_pct": 11.3,
+     "max_dd_pct": 82.2,
+     "sharpe": 0.47,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": 182.7,
+     "cagr_pct": 16.2,
+     "max_dd_pct": 40.2,
+     "sharpe": 0.62,
+     "trades": 62,
+     "invested_pct": 66,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "1343": {
+    "hold": {
+     "return_pct": 4.3,
+     "cagr_pct": 0.6,
+     "max_dd_pct": 47.9,
+     "sharpe": 0.13,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": -31.3,
+     "cagr_pct": -5.3,
+     "max_dd_pct": 47.9,
+     "sharpe": -0.25,
+     "trades": 47,
+     "invested_pct": 47,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   },
+   "2515": {
+    "hold": {
+     "return_pct": 88.9,
+     "cagr_pct": 9.6,
+     "max_dd_pct": 43.0,
+     "sharpe": 0.54,
+     "trades": 84,
+     "invested_pct": 99,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    },
+    "tsmom": {
+     "return_pct": -7.7,
+     "cagr_pct": -1.1,
+     "max_dd_pct": 43.0,
+     "sharpe": 0.03,
+     "trades": 71,
+     "invested_pct": 77,
+     "start": "2020-01-07",
+     "end": "2026-12-17"
+    }
+   }
+  }
+ },
+ "yearly": {
+  "tsmom": {
+   "2011": -5.3,
+   "2012": 10.2,
+   "2013": 26.6,
+   "2014": 10.6,
+   "2015": -4.0,
+   "2016": -1.6,
+   "2017": 5.0,
+   "2018": -4.3,
+   "2019": 6.2,
+   "2020": -1.7,
+   "2021": 4.7,
+   "2022": -1.5,
+   "2023": 5.7,
+   "2024": 9.3,
+   "2025": 11.0,
+   "2026": 2.6
+  },
+  "hold_invvol": {
+   "2011": -11.6,
+   "2012": 18.8,
+   "2013": 29.1,
+   "2014": 12.2,
+   "2015": -7.9,
+   "2016": 1.3,
+   "2017": 6.1,
+   "2018": -3.9,
+   "2019": 10.7,
+   "2020": 1.1,
+   "2021": 7.3,
+   "2022": -5.0,
+   "2023": 9.5,
+   "2024": 9.0,
+   "2025": 12.6,
+   "2026": 2.1
+  },
+  "hold_equal": {
+   "2011": -12.5,
+   "2012": 19.6,
+   "2013": 29.0,
+   "2014": 9.4,
+   "2015": -11.4,
+   "2016": 4.4,
+   "2017": 8.2,
+   "2018": -7.9,
+   "2019": 17.1,
+   "2020": -3.3,
+   "2021": 20.3,
+   "2022": -0.2,
+   "2023": 13.1,
+   "2024": 14.5,
+   "2025": 16.0,
+   "2026": 9.4
+  }
+ },
+ "latest": {
+  "date": "2026-12-01",
+  "weights": {
+   "1305": 0.06,
+   "1680": 0.086,
+   "1681": 0.054,
+   "1677": 0.156,
+   "2510": 0.0,
+   "1482": 0.0,
+   "1326": 0.0,
+   "1671": 0.033,
+   "1343": 0.0,
+   "2515": 0.069
+  },
+  "hold": {
+   "1305": 0.06,
+   "1680": 0.086,
+   "1681": 0.054,
+   "1677": 0.156,
+   "2510": 0.219,
+   "1482": 0.169,
+   "1326": 0.055,
+   "1671": 0.033,
+   "1343": 0.099,
+   "2515": 0.069
+  }
+ }
+}

@@ -89,6 +89,7 @@ open reports/paper.html
 | `kabu/report.py` | レポート |
 | `tests/` | 自動テスト（`python -m pytest`） |
 | `AGENTS.md`、`research/` | 複数のAIが作業するときの共通の決まりと、気づきを伝え合う場所（`research/FINDINGS.md` が気づきの記録） |
+| `kabu/tsmom.py` | 研究用：時系列モメンタムを論文の形で、東証のETF10本で確かめる検証（`reports/research_tsmom.md`） |
 | `kabu/trigger_study.py` | 研究用：きっかけのあとに株価の動きが続くかの検証（`reports/research_triggers.md`） |
 
 ## GitHubで自動実行する（Macを使わない方法）
