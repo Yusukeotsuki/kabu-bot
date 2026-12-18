@@ -82,6 +82,11 @@ start = "2022-01-01"       # 株価を取得する期間の初め（決算の数
 cache_dir = "data_cache_screen"
 requests_per_minute = 5    # J-Quants の無料プランの上限。ライトは60
 
+# 研究用（`python -m kabu factors`）。論文にもとづく銘柄選びの候補を確かめる。口座や日々の模擬売買には使わない。
+# 候補・決まり・合格の条件は research/proposals/001 に固定してあり、コード（kabu/factors.py）に書いてある。ここで変えられるのは置き場所だけ。
+[factors]
+cache_dir = "data_cache_factors"
+
 # 研究用（`python -m kabu tsmom`）。時系列モメンタムを、資産を分散した形で確かめる。口座や日々の模擬売買には使わない。
 # 資産は、結果を見る前に決めた：種類ごとに、東証に上場しているETFのうち上場が早いものを1つずつ
 # （コード・名称・上場日は JPX のETF銘柄一覧で確認、2026-12-18）。あとから上場したものは、途中から加わる。
