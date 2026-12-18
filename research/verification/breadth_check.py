@@ -11,6 +11,7 @@ Claude、2026-12-19。`python research/verification/breadth_check.py` で株価�
    見るのは2つだけ：
    (a) 判定日のあとの全銘柄の平均は、ふつうの日のあとの平均より高いか（市場が広く売られたあとは反発しやすいか）
    (b) 同じ判定日の中で、売られた銘柄は全銘柄の平均より高いか（候補を絞ることに価値があるか）
+   (c) 前向きの実験（提案003の第二段階）で「選ぶ力」を見分けるのに、判定日が何回要るか（2b。1回目の結果を見たあとに足した）
 3. **1306 のデータ**：Codex が見つけた 2026-03-30・31 の単位のずれが、日々の模擬売買の「相場が弱い」の判定（200日平均）に入っていないか。
 
 決まり（Codex の主条件のまま）：
@@ -83,7 +84,8 @@ def study(opens, closes, start, end) -> dict:
             continue
         sel = low.iloc[i].reindex(r.index).fillna(False)
         rows.append({"day": days[i], "n": int(n.iloc[i]), "names": int(total.iloc[i]), "equal": float(r.mean()),
-                     "low": float(r[sel].mean()) if sel.any() else None})
+                     "low": float(r[sel].mean()) if sel.any() else None,
+                     "spread": float(r[sel].std(ddof=1)) if sel.sum() >= 3 else None, "n_low": int(sel.sum())})
     base = fwd.iloc[max(lo, 1):hi]
     base = base.mean(axis=1).where(base.notna().sum(axis=1) >= MIN_NAMES).where(frac.iloc[max(lo, 1):hi].notna()).dropna()
     return {"events": rows, "base_mean": float(base.mean()) if len(base) else None, "base_days": int(len(base))}
@@ -207,6 +209,25 @@ def main():
     L.append("、".join(f"{y}年 {len(v)}回 {p(float(np.mean(v)), 1)}" for y, v in sorted(by.items())) + "。")
     worst = sorted(whole, key=lambda e: e["equal"])[:5]
     L += ["", "悪かった判定日（下から5つ）：" + "、".join(f"{e['day'].date()} {p(e['equal'], 1)}（{e['n']} / {e['names']} 社）" for e in worst) + "。", ""]
+
+    # 2b. 前向きの実験に必要な回数の目安
+    L += ["## 2b. 前向きの実験で「選ぶ力」を見分けるのに要る判定日の数（目安）", "",
+          "提案003の第二段階は、判定日ごとに「該当社の全部を買う」と「Claude が選んだものだけ買う」を比べる。"
+          "選んだ銘柄が、該当社の平均を d ポイント上回る力があるとして、それを t値2で見分けるのに要る判定日の数を、過去の散らばりから見積もった。",
+          "該当社の中から K 銘柄を選ぶとき、でたらめに選んでも平均との差は 1回あたり 散らばり × √((1 − K/N) / K) だけぶれる。"
+          "要る回数は (2 × ぶれ ÷ d)² 。判定日どうしは独立とみなした（甘い見積もり）。", "",
+          "| 期間 | 判定日の数 | 1年あたり | 該当社の数（平均） | 該当社の中の騰落の散らばり（平均） | K=5 で d=1 / 2 ポイント | K=8 で d=1 / 2 ポイント |",
+          "|---|---|---|---|---|---|---|"]
+    for name, a, b in periods[3:]:
+        ev = [e for e in detail[name]["events"] if e.get("spread") is not None]
+        years = (pd.Timestamp(b) - pd.Timestamp(a)).days / 365.25
+        sd, nn = float(np.mean([e["spread"] for e in ev])), float(np.mean([e["n_low"] for e in ev]))
+        cells = []
+        for k in (5, 8):
+            noise = sd * np.sqrt((1 - k / nn) / k)
+            cells.append(" / ".join(f"{(2 * noise / d) ** 2:.0f}回（約{(2 * noise / d) ** 2 / (len(ev) / years):.0f}年）" for d in (0.01, 0.02)))
+        L.append(f"| {name} | {len(ev)} | {len(ev) / years:.1f}回 | {nn:.0f} | {sd * 100:.1f}% | {cells[0]} | {cells[1]} |")
+    L.append("")
 
     # 3. 1306 のデータ
     L += ["## 3. 1306 の 2026-03-30・31 のデータ（日々の模擬売買と同じ取り方）", ""] + check_1306(cfg) + [""]
