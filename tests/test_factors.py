@@ -166,3 +166,31 @@ def test_run_reports_every_candidate_and_simulates_only_those_that_pass():
         assert ("account_dev" in c) == c["passed"]
     md = factors.to_markdown(res)
     assert "取り分けた年" in md and "合格した候補" in md
+
+
+def test_lagged_dividend_yield_uses_only_records_from_before_the_lag():
+    idx = pd.bdate_range("2023-01-02", "2026-06-30")
+    prices = pd.DataFrame({"A": 1000.0}, index=idx)
+    div = pd.DataFrame(0.0, index=idx, columns=["A"])
+    div.loc["2024-03-28", "A"] = 20.0
+    y = factors.dividend_yield(prices, div, None, lag=63)
+    i = idx.get_loc(pd.Timestamp("2024-03-28"))
+    assert np.isnan(y.iloc[i + 62, 0]) and y.iloc[i + 63, 0] == 20.0 / 1000      # 63営業日たつまで、その配当を知らない
+
+
+def test_posthoc_checks_run_only_when_dividend_yield_passes_and_do_not_change_the_verdict():
+    opens, closes = market(n=4200, edge=0.0)
+    div = pd.DataFrame(0.0, index=closes.index, columns=CODES)
+    div.iloc[::120] = 10.0 * (len(CODES) - np.arange(len(CODES)))               # 番号の小さい銘柄ほど配当が多い
+    edge = 1 + 0.0012 * (len(CODES) - np.arange(len(CODES))) / len(CODES)       # そして、毎日少しずつ多く上がる
+    closes = closes * np.cumprod(np.tile(edge, (len(closes), 1)), axis=0) / closes.iloc[0] * 1000
+    opens = closes.shift(1).fillna(1000.0)
+    frames = {"Open": opens, "High": closes * 1.01, "Close": closes,
+              "Volume": pd.DataFrame(1e6, index=closes.index, columns=CODES)}
+    flat = pd.DataFrame(1000.0, index=closes.index, columns=CODES)              # 利回りの順位が配当の額だけで決まるように
+    res = factors.run(frames, flat, div, {"fetched_on": "2026-12-12", "provider": "test"}, CFG, CODES, [])
+    assert res["candidates"]["A"]["passed"] and "posthoc_A" in res
+    ph = res["posthoc_A"]
+    assert set(ph["periods"]) == {"2000〜2009年", "2010〜2019年", "2020年以降"}
+    assert ph["lag_dev"]["n_months"] > 0 and ph["account10_holdout"]["metrics"]["n_trades"] > 0
+    assert "事後の確認" in factors.to_markdown(res)

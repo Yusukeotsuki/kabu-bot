@@ -102,15 +102,20 @@ def unreliable(dividends: pd.DataFrame, splits: pd.DataFrame | None) -> pd.DataF
     return event.astype(float).rolling("365D").sum() > 0
 
 
-def dividend_yield(prices: pd.DataFrame, dividends: pd.DataFrame, splits: pd.DataFrame | None = None) -> pd.DataFrame:
+def dividend_yield(prices: pd.DataFrame, dividends: pd.DataFrame, splits: pd.DataFrame | None = None,
+                   lag: int = 0) -> pd.DataFrame:
     """直近365日の配当の合計 ÷ その日の株価。直近730日に配当の記録がない銘柄は欠損（順位を付けない）。
 
     分割のすぐ近くで権利落ちした配当が直近365日にある間も欠損にする（unreliable）。
+    lag を入れると、配当の記録を lag 営業日だけ遅らせて使う（金額が決まるのは権利落ちより後なので、その確認用）。
     """
     d = dividends.reindex(index=prices.index, columns=prices.columns).fillna(0.0).clip(lower=0)
     paid = d.rolling("365D").sum()
     known = (d > 0).rolling("730D").sum() > 0
-    return (paid / prices).where(known & prices.notna() & ~unreliable(d, splits))
+    bad = unreliable(d, splits)
+    if lag:
+        paid, known, bad = paid.shift(lag), known.shift(lag, fill_value=False), bad.shift(lag, fill_value=False)
+    return (paid / prices).where(known & prices.notna() & ~bad)
 
 
 def residual_momentum(closes: pd.DataFrame, dates) -> pd.DataFrame:
@@ -303,7 +308,39 @@ def run(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, meta: dict,
             entry["account_dev"] = account(cfg, sig[key], label, opens, closes, codes, entry["dev"]["start"], dev_end)
             entry["account_holdout"] = account(cfg, sig[key], label, opens, closes, codes, HOLDOUT_FROM)
         res["candidates"][key] = entry
+    if res["candidates"]["A"]["passed"]:                       # 事後の確認（提案 001 の8）。判定は変えない
+        res["posthoc_A"] = posthoc_dividend(cfg, sig["A"], closes, opens, prices, dividends, splits, starts, codes, cost, dev_end)
     return res
+
+
+POSTHOC_LAG = 63
+
+
+def by_year(rows: list, cost: float) -> dict:
+    out: dict = {}
+    for m in rows:
+        out[m["date"][:4]] = out.get(m["date"][:4], 0.0) + m["top"] - 2 * cost * m["turnover"] - m["all"]
+    return out
+
+
+def posthoc_dividend(cfg, sig, closes, opens, prices, dividends, splits, starts, codes, cost, dev_end) -> dict:
+    """配当利回りが合格したときの、事後の確認。結果を見たあとに決めたもので、合格・不合格は変えない。"""
+    lagged = dividend_yield(prices, dividends, splits, lag=POSTHOC_LAG).loc[starts]
+    strip = lambda r: {k: v for k, v in r.items() if k != "months"}
+    full = study(sig, opens, cost)
+    years = by_year(full["months"], cost)
+    c10 = copy.deepcopy(cfg)
+    c10["risk"] = {**cfg["risk"], "max_positions": 10, "max_position_weight": 0.10}
+    first = study(sig, opens, cost, until=dev_end)["start"]
+    return {"lag_days": POSTHOC_LAG,
+            "lag_dev": strip(study(lagged, opens, cost, until=dev_end)),
+            "lag_holdout": strip(study(lagged, opens, cost, since=HOLDOUT_FROM)),
+            "periods": {"2000〜2009年": strip(study(sig, opens, cost, until="2009-12-31")),
+                        "2010〜2019年": strip(study(sig, opens, cost, since="2010-01-01", until=dev_end)),
+                        "2020年以降": strip(study(sig, opens, cost, since=HOLDOUT_FROM))},
+            "years": years,
+            "account10_dev": account(c10, sig, "A", opens, closes, codes, first, dev_end),
+            "account10_holdout": account(c10, sig, "A", opens, closes, codes, HOLDOUT_FROM)}
 
 
 def diagnose(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, cfg: dict, universe: list[str], cutoff=None,
@@ -395,6 +432,40 @@ def to_markdown(res: dict) -> str:
             a = c[part]
             m, e = a["metrics"], a["equal"]
             L.append(f"| {name}（{a['start']}〜） | この候補 | {_p(m['total_return'])} | {_p(m['cagr'])} | "
+                     f"-{m['max_drawdown'] * 100:.1f}% | {_n(m['sharpe'])} | {m['n_trades']} | {a['stop_hit_on'] or 'なし'} |")
+            L.append(f"| | 全銘柄を同額で持つだけ | {_p(e['total_return'])} | {_p(e['cagr'])} | "
+                     f"-{e['max_drawdown'] * 100:.1f}% | {_n(e['sharpe'])} | – | – |")
+        L.append("")
+    if "posthoc_A" in res:
+        ph = res["posthoc_A"]
+        base = res["candidates"]["A"]
+        L += ["## 事後の確認（A 配当利回り）。結果を見たあとに足した", "",
+              "合格・不合格の判定は変えない。何を、なぜ確かめるかは、動かす前に提案 001 の8に書いた。", "",
+              f"### 1. 配当の記録を{ph['lag_days']}営業日（約3か月）遅らせて使った場合", "",
+              "配当の金額が決まるのは、権利落ちの日より1〜2か月あと。Yahoo Finance の記録は、決まった金額を権利落ちの日に載せているので、"
+              "そのままでは、まだ発表されていない増配を知っていたことになりうる（先読み）。", "",
+              "| | 期間 | 差（年率、コスト込み） | 差のt値 | コスト2倍での差 |", "|---|---|---|---|---|"]
+        for name, a, b in ((f"{int(hy) - 1}年まで", base["dev"], ph["lag_dev"]), (f"{hy}年以降", base["holdout"], ph["lag_holdout"])):
+            L.append(f"| そのまま（1回目） | {name} | {_p(a['excess_net_ann'])} | {_n(a['t_net'])} | {_p(a['excess_net_x2_ann'])} |")
+            L.append(f"| 遅らせた場合 | {name} | {_p(b['excess_net_ann'])} | {_n(b['t_net'])} | {_p(b['excess_net_x2_ann'])} |")
+        L += ["", "### 2. 期間を分けた場合", "",
+              "| 期間 | 月数 | 上位5分の1（年率、コスト込み） | 全銘柄（年率） | 差（年率、コスト込み） | 差のt値 | 最大下落（上位 / 全銘柄） |", "|---|---|---|---|---|---|---|"]
+        for name, m in ph["periods"].items():
+            if not m.get("n_months"):
+                L.append(f"| {name} | 0 | – | – | – | – | – |")
+                continue
+            L.append(f"| {name} | {m['n_months']} | {_p(m['net_ann'])} | {_p(m['all_ann'])} | {_p(m['excess_net_ann'])} | {_n(m['t_net'])} | "
+                     f"-{m['dd_net'] * 100:.0f}% / -{m['dd_all'] * 100:.0f}% |")
+        ys = ph["years"]
+        pos = [y for y, v in ys.items() if v > 0]
+        L += ["", f"年ごとに見ると、全銘柄を上回った年は {len(pos)} / {len(ys)}。年ごとの差（コスト込み）：" +
+              "、".join(f"{y}年 {_p(v)}" for y, v in ys.items()) + "。", "",
+              "### 3. 元手300万円・10銘柄（1銘柄あたり資産の10%まで）・100株単位で動かした場合", "",
+              "| 期間 | | 損益 | 年率 | 最大下落 | シャープ | 売買回数 | 損失の上限（-25%）に当たる日 |", "|---|---|---|---|---|---|---|---|"]
+        for part, name in (("account10_dev", f"{int(hy) - 1}年まで"), ("account10_holdout", f"{hy}年以降")):
+            a = ph[part]
+            m, e = a["metrics"], a["equal"]
+            L.append(f"| {name}（{a['start']}〜） | 10銘柄 | {_p(m['total_return'])} | {_p(m['cagr'])} | "
                      f"-{m['max_drawdown'] * 100:.1f}% | {_n(m['sharpe'])} | {m['n_trades']} | {a['stop_hit_on'] or 'なし'} |")
             L.append(f"| | 全銘柄を同額で持つだけ | {_p(e['total_return'])} | {_p(e['cagr'])} | "
                      f"-{e['max_drawdown'] * 100:.1f}% | {_n(e['sharpe'])} | – | – |")
