@@ -41,7 +41,7 @@ LABELS = {**SINGLES, "H": "配当利回り＋低ボラティリティ", "I": "�
 def fetch_dividends(codes: list[str], start: str, cache_dir: str | Path, chunk: int = 40) -> None:
     import yfinance as yf
 
-    closes, divs = [], []
+    closes, divs, splits = [], [], []
     for i in range(0, len(codes), chunk):
         tickers = [_ticker(c) for c in codes[i:i + chunk]]
         df = yf.download(tickers, start=start, auto_adjust=False, actions=True, progress=False,
@@ -50,27 +50,28 @@ def fetch_dividends(codes: list[str], start: str, cache_dir: str | Path, chunk: 
             continue
         if not isinstance(df.columns, pd.MultiIndex):
             df.columns = pd.MultiIndex.from_product([df.columns, tickers[:1]])
-        for name, bucket in (("Close", closes), ("Dividends", divs)):
+        for name, bucket in (("Close", closes), ("Dividends", divs), ("Stock Splits", splits)):
             if name in df.columns.get_level_values(0):
                 part = df[name].copy()
                 part.columns = [str(t).removesuffix(".T") for t in part.columns]
                 bucket.append(part)
-    if not closes or not divs:
-        raise RuntimeError("株価か配当の記録を取得できませんでした。")
+    if not closes or not divs or not splits:
+        raise RuntimeError("株価・配当・分割の記録のどれかを取得できませんでした。")
     d = Path(cache_dir)
     d.mkdir(parents=True, exist_ok=True)
     data._clean(pd.concat(closes, axis=1)).to_csv(d / "close_split_adjusted.csv")
     data._clean(pd.concat(divs, axis=1)).to_csv(d / "dividends.csv")
+    data._clean(pd.concat(splits, axis=1)).to_csv(d / "splits.csv")
 
 
 def load_dividends(cache_dir: str | Path):
     d = Path(cache_dir)
     out = []
-    for name in ("close_split_adjusted.csv", "dividends.csv"):
+    for name in ("close_split_adjusted.csv", "dividends.csv", "splits.csv"):
         df = pd.read_csv(d / name, index_col=0, parse_dates=True)
         df.columns = df.columns.astype(str)
         out.append(df)
-    return out[0].where(out[0] > 0), out[1]
+    return out[0].where(out[0] > 0), out[1], out[2]
 
 
 # ---- 指標（どれも、その日までの値だけで決まる。大きいほど上位）----
@@ -80,12 +81,36 @@ def month_starts(index: pd.DatetimeIndex) -> list[pd.Timestamp]:
     return list(s.groupby([index.year, index.month]).first())
 
 
-def dividend_yield(prices: pd.DataFrame, dividends: pd.DataFrame) -> pd.DataFrame:
-    """直近365日の配当の合計 ÷ その日の株価。直近730日に配当の記録がない銘柄は欠損（順位を付けない）。"""
+SPLIT_NEAR = 5        # 分割の前後、この営業日数のうちに権利落ちした配当は、金額が当てにならない
+
+
+def unreliable(dividends: pd.DataFrame, splits: pd.DataFrame | None) -> pd.DataFrame:
+    """直近365日に、分割の日のすぐ近くで権利落ちした配当がある銘柄・日付。
+
+    Yahoo Finance の配当の記録は、分割と同じ日に権利落ちした配当で、分割の調整が抜けたり二重に掛かったりしている例があった
+    （例：5401 の 2025-09-29。分割前の60円のまま載っていて、利回りが5倍に見える）。正しい金額を推測して直すことはせず、
+    その配当が直近365日に入っている間は、その銘柄の配当利回りを「分からない」として扱う。
+    """
+    d = dividends.fillna(0.0) > 0
+    if splits is None:
+        return pd.DataFrame(False, index=d.index, columns=d.columns)
+    sp = splits.reindex(index=d.index, columns=d.columns).fillna(0.0) != 0
+    w = SPLIT_NEAR + 1
+    recent_split = sp.astype(float).rolling(w, min_periods=1).max() > 0      # その日までの数日に分割があった
+    recent_div = d.astype(float).rolling(w, min_periods=1).max() > 0         # その日までの数日に配当の権利落ちがあった
+    event = (d & recent_split) | (sp & recent_div)                           # 2つがそろった日（あとのほうの日）に印を付ける。先の日付は見ない
+    return event.astype(float).rolling("365D").sum() > 0
+
+
+def dividend_yield(prices: pd.DataFrame, dividends: pd.DataFrame, splits: pd.DataFrame | None = None) -> pd.DataFrame:
+    """直近365日の配当の合計 ÷ その日の株価。直近730日に配当の記録がない銘柄は欠損（順位を付けない）。
+
+    分割のすぐ近くで権利落ちした配当が直近365日にある間も欠損にする（unreliable）。
+    """
     d = dividends.reindex(index=prices.index, columns=prices.columns).fillna(0.0).clip(lower=0)
     paid = d.rolling("365D").sum()
     known = (d > 0).rolling("730D").sum() > 0
-    return (paid / prices).where(known & prices.notna())
+    return (paid / prices).where(known & prices.notna() & ~unreliable(d, splits))
 
 
 def residual_momentum(closes: pd.DataFrame, dates) -> pd.DataFrame:
@@ -119,13 +144,13 @@ def residual_momentum(closes: pd.DataFrame, dates) -> pd.DataFrame:
     return out
 
 
-def signals(closes: pd.DataFrame, prices: pd.DataFrame, dividends: pd.DataFrame, dates=None) -> dict:
+def signals(closes: pd.DataFrame, prices: pd.DataFrame, dividends: pd.DataFrame, dates=None, splits=None) -> dict:
     """候補ごとの指標の表（行=日付、列=銘柄）。dates を渡すと、その日だけを返す。"""
     c = closes
     r = c.pct_change(fill_method=None)
     dates = list(c.index if dates is None else dates)
     out = {
-        "A": dividend_yield(prices.reindex(index=c.index, columns=c.columns), dividends),
+        "A": dividend_yield(prices.reindex(index=c.index, columns=c.columns), dividends, splits),
         "B": -r.rolling(250, min_periods=200).std(),
         "C": -(c / c.shift(21) - 1),
         "D": c.shift(21) / c.shift(252) - 1,
@@ -249,7 +274,7 @@ def account(cfg: dict, table: pd.DataFrame, label: str, opens, closes, universe:
 
 
 def run(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, meta: dict, cfg: dict, universe: list[str],
-        added: list[str], cutoff=None) -> dict:
+        added: list[str], cutoff=None, splits=None) -> dict:
     cost = (cfg["costs"]["commission_bps"] + cfg["costs"]["slippage_bps"]) / 10_000
     opens, closes, _, issues = trigger_study.wide_frames(frames, cutoff, cfg["data"].get("max_daily_ratio", 1.6))
     codes = [c for c in universe if c in closes.columns and c not in set(added)]
@@ -257,13 +282,16 @@ def run(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, meta: dict,
     prices = prices.reindex(index=closes.index, columns=codes).where(closes.notna())
     starts = month_starts(closes.index)
     before = [closes.index[max(closes.index.get_loc(d) - 1, 0)] for d in starts]       # 1営業日前（1日遅れの確認用）
-    sig = signals(closes, prices, dividends, starts)
-    late = signals(closes, prices, dividends, before)
+    sig = signals(closes, prices, dividends, starts, splits)
+    late = signals(closes, prices, dividends, before, splits)
+    bad = unreliable(dividends.reindex(index=closes.index, columns=codes), splits)
     late = {k: v.set_axis(starts) for k, v in late.items()}
     dev_end = str((pd.Timestamp(HOLDOUT_FROM) - pd.Timedelta(days=1)).date())
     res = {"data": {**meta, "end": str(closes.index[-1].date()), "n": len(codes), "trimmed": issues["trimmed"],
                     "dividend_coverage": {str(y): int(sig["A"].loc[[d for d in starts if d.year == y][0]].notna().sum())
-                                          for y in sorted({d.year for d in starts})}},
+                                          for y in sorted({d.year for d in starts})},
+                    "dividend_unreliable": {str(y): int(bad.loc[[d for d in starts if d.year == y][0]].sum())
+                                            for y in sorted({d.year for d in starts})}},
            "cost_bps_one_way": cost * 10_000, "holdout_from": HOLDOUT_FROM, "candidates": {}}
     for key, label in LABELS.items():
         dev = study(sig[key], opens, cost, until=dev_end)
@@ -278,21 +306,24 @@ def run(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, meta: dict,
     return res
 
 
-def diagnose(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, cfg: dict, universe: list[str], cutoff=None) -> str:
+def diagnose(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, cfg: dict, universe: list[str], cutoff=None,
+             splits=None) -> str:
     """データの状態だけを表示する（成績は計算しない）。取り分けた年の結果を見る前に、データの欠けを確かめるため。"""
     opens, closes, _, issues = trigger_study.wide_frames(frames, cutoff, cfg["data"].get("max_daily_ratio", 1.6))
     codes = [c for c in universe if c in closes.columns]
     closes = closes[codes]
     prices = prices.reindex(index=closes.index, columns=codes).where(closes.notna())
     starts = [d for d in month_starts(closes.index) if d.month == 1]
-    sig = signals(closes, prices, dividends, starts)
+    sig = signals(closes, prices, dividends, starts, splits)
+    bad = unreliable(dividends.reindex(index=closes.index, columns=codes), splits)
     L = [f"銘柄 {len(codes)}、{closes.index[0].date()}〜{closes.index[-1].date()}、切れ目より前を使わなかった銘柄 {len(issues['trimmed'])}",
          "年の最初の月に、順位の付いた銘柄の数（候補ごと）と、配当利回りの中央値："]
     for d in starts:
         y = sig["A"].loc[d].dropna()
         L.append(f"  {d.date()} 株価あり {int(closes.loc[d].notna().sum())} | " +
                  " ".join(f"{k}:{int(sig[k].loc[d].notna().sum())}" for k in LABELS) +
-                 f" | 利回りの中央値 {y.median() * 100:.2f}% 最大 {y.max() * 100:.1f}% 無配 {int((y == 0).sum())}")
+                 f" | 利回りの中央値 {y.median() * 100:.2f}% 最大 {y.max() * 100:.1f}% 無配 {int((y == 0).sum())}"
+                 f" 分割の近くの配当で外した {int(bad.loc[d].sum())}")
         for code, v in y[y > 0.08].sort_values(ascending=False).items():      # 高すぎる利回りは、記録の誤りかどうかを目で確かめる
             past = dividends[code].loc[d - pd.Timedelta(days=364):d]
             past = past[past > 0]
@@ -373,7 +404,12 @@ def to_markdown(res: dict) -> str:
     L += ["## データについて", "",
           "- 配当利回りの順位が付いた銘柄の数（各年の最初の月）：" +
           "、".join(f"{y}年 {cov[y]}" for y in years if int(y) % 3 == 0 or y == years[-1]) + "。",
-          "- 配当の記録は Yahoo Finance のもの。古い年ほど欠けている可能性がある。記録のない銘柄は、配当利回りの順位を付けていない。"]
+          "- 配当の記録は Yahoo Finance のもの。古い年ほど欠けている可能性がある。記録のない銘柄は、配当利回りの順位を付けていない。",
+          "- **分割と同じころに権利落ちした配当は、金額が当てにならなかった**（分割の調整が抜けたり、二重に掛かったりしていた）。"
+          "直さずに、その配当が直近365日に入っている間は、その銘柄の配当利回りを「分からない」として順位を付けていない。"
+          "そうした銘柄の数（各年の最初の月）：" +
+          "、".join(f"{y}年 {d['dividend_unreliable'][y]}" for y in years if d["dividend_unreliable"][y]) + "。"
+          "この扱いは、成績を見る前に、データの状態だけを見て決めた（提案 001 の追記）。"]
     if d["trimmed"]:
         L.append("- 古い株価に調整の切れ目があり、その日より前を使わなかった銘柄：" + "、".join(f"{k}（{v} より前）" for k, v in d["trimmed"].items()) + "。")
     L += ["", "## 読み方と限界", "",

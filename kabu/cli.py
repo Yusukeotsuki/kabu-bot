@@ -212,11 +212,11 @@ def cmd_factors(cfg, args):
         research.fetch(codes, start, cache)
         factors.fetch_dividends(codes, start, dcache)
     frames, meta = research.load(cache)
-    prices, dividends = factors.load_dividends(dcache)
+    prices, dividends, splits = factors.load_dividends(dcache)
     if args.diagnose:
-        print(factors.diagnose(frames, prices, dividends, cfg, codes, cutoff=settled_cutoff()))
+        print(factors.diagnose(frames, prices, dividends, cfg, codes, cutoff=settled_cutoff(), splits=splits))
         return
-    res = factors.run(frames, prices, dividends, meta, cfg, codes, list(added), cutoff=settled_cutoff())
+    res = factors.run(frames, prices, dividends, meta, cfg, codes, list(added), cutoff=settled_cutoff(), splits=splits)
     path = factors.write(res)
     print(path.read_text(encoding="utf-8"))
     print(f"レポート: {path}")

@@ -46,6 +46,25 @@ def test_dividend_yield_uses_the_last_365_days_and_skips_stocks_with_no_record()
     assert np.isnan(y["B"]).all()
 
 
+def test_dividend_next_to_a_split_makes_the_yield_unknown_for_a_year():
+    idx = pd.bdate_range("2023-01-02", "2026-06-30")
+    prices = pd.DataFrame({"A": 1000.0, "B": 1000.0}, index=idx)
+    div = pd.DataFrame(0.0, index=idx, columns=["A", "B"])
+    div.loc[["2024-03-28", "2024-09-27", "2025-03-28", "2025-09-29"], :] = 20.0
+    splits = pd.DataFrame(0.0, index=idx, columns=["A", "B"])
+    splits.loc["2024-09-27", "A"] = 5.0                              # A は、配当の権利落ちと同じ日に分割
+    y = factors.dividend_yield(prices, div, splits)
+    assert y.loc["2024-09-26", "A"] == 20.0 / 1000                 # 分割より前の日には、あとの分割は影響しない（先読みなし）
+    assert np.isnan(y.loc["2024-09-27":"2025-09-26", "A"]).all()   # その配当が直近365日に入っている間は「分からない」
+    assert y.loc["2025-09-29", "A"] == 40.0 / 1000
+    assert y["B"].loc["2024-09-27":].notna().all()                 # 分割のない銘柄は、そのまま
+    later = splits.copy()
+    later.loc["2024-09-27", "A"] = 0.0
+    later.loc["2024-10-01", "A"] = 5.0                               # 配当の2営業日あとに分割：分割の日から「分からない」
+    z = factors.dividend_yield(prices, div, later)
+    assert z.loc["2024-09-30", "A"] == 40.0 / 1000 and np.isnan(z.loc["2024-10-01", "A"])
+
+
 def test_signals_do_not_change_when_later_prices_change():
     opens, closes = market()
     div = pd.DataFrame(0.0, index=closes.index, columns=CODES)
@@ -56,7 +75,9 @@ def test_signals_do_not_change_when_later_prices_change():
     changed.iloc[1401:] *= 3.0
     div2 = div.copy()
     div2.iloc[1401:] = 99.0
-    b = factors.signals(changed, changed, div2, [day])
+    splits = pd.DataFrame(0.0, index=closes.index, columns=CODES)
+    splits.iloc[1401:1410] = 2.0                                     # あとの日の分割も、その日の指標を変えない
+    b = factors.signals(changed, changed, div2, [day], splits)
     for key in factors.LABELS:
         assert a[key].loc[day].notna().sum() >= 30, key
         pd.testing.assert_series_equal(a[key].loc[day], b[key].loc[day])
