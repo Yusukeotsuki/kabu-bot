@@ -16,8 +16,12 @@ while [ $# -gt 0 ]; do
   shift
 done
 branch="$(git branch --show-current)"
-if [ -n "$(git status --porcelain -- "$script")" ] || [ -n "$(git log "origin/$branch..HEAD" --oneline 2>/dev/null)" ]; then
-  echo "push していない変更があります。先にコミットして push してください。" >&2; exit 2
+if [ -n "$(git status --porcelain -- "$script")" ]; then
+  echo "スクリプトに、コミットしていない変更があります。先にコミットして push してください。" >&2; exit 2
+fi
+remote="$(git ls-remote origin "refs/heads/$branch" | cut -f1)"
+if [ "$remote" != "$(git rev-parse HEAD)" ]; then
+  echo "手元と GitHub の中身が違います（ブランチ $branch）。push するか、pull してから動かしてください。" >&2; exit 2
 fi
 workflow="${LAB_WORKFLOW:-lab.yml}"
 before="$(gh run list --workflow "$workflow" --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
