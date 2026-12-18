@@ -46,7 +46,7 @@ def test_the_committed_map_matches_its_fingerprint_and_covers_the_universe():
     m = ai_map.load_map(ROOT / "ai_map")
     universe = pd.read_csv(ROOT / "universe.csv", dtype=str)["code"]
     assert set(universe) <= set(m.index) and len(m) == 144
-    assert (m.loc[m["in_universe"] == 0].index.isin(universe)).sum() == 0
+    assert int((m["in_universe"] == 0).sum()) == 4               # 地図を固定した時点では対象の外だった4銘柄（その後、対象に足した。F-018）
     physical = universe[pd.read_csv(ROOT / "universe.csv", dtype=str)["theme"] == "フィジカルAI"]
     assert (m.loc[physical, "P"] > 0).all()                       # 持ち主が「フィジカルAI」とした銘柄は、すべて P に点がある
     assert m["reason"].str.len().gt(0).all()
