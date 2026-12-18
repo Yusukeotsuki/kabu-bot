@@ -5,3 +5,8 @@ data_cache/
 reports/demo.*
 .env
 *.key
+data_cache_research/
+data_cache_screen/
+data_cache_tsmom/
+data_cache_factors/
+data_cache_aimap/

@@ -13,16 +13,22 @@ import pandas as pd
 
 
 def load_universe(path: str | Path) -> pd.DataFrame:
-    df = pd.read_csv(path, dtype={"code": str})
+    """対象銘柄。列は code, name と、あれば theme（関心のあるテーマ。空ならテーマなし）。"""
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if "theme" not in df.columns:
+        df["theme"] = ""
     return df.drop_duplicates("code").reset_index(drop=True)
 
 
 # ---- 実データ（yfinance） ----
-def fetch_yfinance(codes: list[str], start: str, chunk: int = 40):
-    """Yahoo Financeから日足を取得する。戻り値は (始値表, 終値表, 取れなかった銘柄)。"""
+def fetch_yfinance(codes: list[str], start: str, chunk: int = 40, with_volume: bool = False):
+    """Yahoo Financeから日足を取得する。戻り値は (始値表, 終値表, 取れなかった銘柄)。
+
+    with_volume=True なら、4つ目に出来高の表を足して返す（きっかけの検出に使う）。
+    """
     import yfinance as yf
 
-    opens, closes = [], []
+    opens, closes, volumes = [], [], []
     for i in range(0, len(codes), chunk):
         part = codes[i:i + chunk]
         tickers = [f"{c}.T" for c in part]
@@ -37,12 +43,19 @@ def fetch_yfinance(codes: list[str], start: str, chunk: int = 40):
         c.columns = [str(t).replace(".T", "") for t in c.columns]
         opens.append(o)
         closes.append(c)
+        if with_volume and "Volume" in df.columns.get_level_values(0):
+            v = df["Volume"].copy()
+            v.columns = [str(t).replace(".T", "") for t in v.columns]
+            volumes.append(v)
     if not closes:
         raise RuntimeError("株価を1件も取得できませんでした。通信状況を確認してください。")
     opens_df = _clean(pd.concat(opens, axis=1))
     closes_df = _clean(pd.concat(closes, axis=1))
     got = [c for c in codes if c in closes_df.columns and closes_df[c].notna().sum() > 0]
     missing = [c for c in codes if c not in got]
+    if with_volume:
+        vol = _clean(pd.concat(volumes, axis=1)) if volumes else pd.DataFrame(index=closes_df.index)
+        return opens_df[got], closes_df[got], missing, vol.reindex(columns=got)
     return opens_df[got], closes_df[got], missing
 
 
@@ -122,6 +135,21 @@ def save_cache(cache_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame,
     opens.to_csv(d / "open.csv")
     closes.to_csv(d / "close.csv")
     (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def save_volume(cache_dir: str | Path, volumes: pd.DataFrame) -> None:
+    d = Path(cache_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    volumes.to_csv(d / "volume.csv")
+
+
+def load_volume(cache_dir: str | Path) -> pd.DataFrame | None:
+    path = Path(cache_dir) / "volume.csv"
+    if not path.exists():
+        return None
+    v = pd.read_csv(path, index_col=0, parse_dates=True)
+    v.columns = v.columns.astype(str)
+    return v
 
 
 def load_cache(cache_dir: str | Path):

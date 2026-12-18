@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0     # Claude の判断がいつコミットされたかを確かめるため、履歴を全部取る
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -26,7 +28,8 @@ jobs:
         run: |
           git config user.name "kabu-bot"
           git config user.email "kabu-bot@users.noreply.github.com"
-          git add state reports/paper.html reports/paper.json
+          git add state signals reports/paper.html reports/paper.json
+          if [ -f reports/decisions.md ]; then git add reports/decisions.md; fi
           git diff --cached --quiet || git commit -m "模擬売買 $(TZ=Asia/Tokyo date +%F)"
           git pull --rebase
           git push

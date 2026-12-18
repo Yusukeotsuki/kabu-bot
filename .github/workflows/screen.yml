@@ -1,0 +1,41 @@
+# 研究用。決算の数字（J-Quants）で銘柄に点数を付け、その後の値動きと関係があるかを確かめる。
+# GitHubの「Actions」画面から手動で実行する。口座や日々の模擬売買（state/）には触れない。
+# J-Quants のAPIキーは、リポジトリの Settings → Secrets and variables → Actions に JQUANTS_API_KEY として登録する。
+# 取得したデータそのものは保存しない（J-Quants の規約で配布が禁止されているため）。保存するのは、まとめた成績だけ。
+name: screen
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "最初のN銘柄だけで動かす（0なら全銘柄。全銘柄は無料プランで約30分）"
+        default: "0"
+permissions:
+  contents: write
+concurrency:
+  group: kabu-bot-write
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 自動テスト
+        run: python -m pytest -q
+      - name: 決算の数字を取得して検証
+        env:
+          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
+        run: python -m kabu screen --limit "${{ inputs.limit || 0 }}"
+      - name: 結果を保存
+        run: |
+          git config user.name "kabu-bot"
+          git config user.email "kabu-bot@users.noreply.github.com"
+          git add reports/research_screen.md reports/research_screen.json
+          git diff --cached --quiet || git commit -m "研究の結果（決算の数字） $(TZ=Asia/Tokyo date '+%F %H:%M')"
+          git pull --rebase
+          git push

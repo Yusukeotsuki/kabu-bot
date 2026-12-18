@@ -3,3 +3,4 @@ numpy>=1.26
 yfinance>=0.2.50
 tomli>=2.0; python_version < "3.11"
 pytest>=8.0
+requests>=2.31

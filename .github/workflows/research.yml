@@ -1,0 +1,33 @@
+# 研究用。仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる。GitHubの「Actions」画面から手動で実行する。
+# 口座や日々の模擬売買（state/）には触れない。
+name: research
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kabu-bot-write
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 自動テスト
+        run: python -m pytest -q
+      - name: 長い期間の株価を取得して検証
+        run: python -m kabu research
+      - name: 結果を保存
+        run: |
+          git config user.name "kabu-bot"
+          git config user.email "kabu-bot@users.noreply.github.com"
+          git add reports/research_timing.md reports/research_timing.json
+          git diff --cached --quiet || git commit -m "研究の結果 $(TZ=Asia/Tokyo date '+%F %H:%M')"
+          git pull --rebase
+          git push

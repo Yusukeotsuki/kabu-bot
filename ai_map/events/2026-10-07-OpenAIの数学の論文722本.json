@@ -1,0 +1,15 @@
+{
+ "date": "2026-10-07",
+ "title": "OpenAIが、AIが書いた数学の論文722本を一斉に公開",
+ "what": "OpenAIが10月6日、未公開のモデルが書いた数学の原稿722本（372の問題群）を公開した。多くの未解決問題の解決を主張している。数日のうちに3本が取り下げられ、14本が修正された。",
+ "channels": {
+  "C": 1,
+  "K": 1
+ },
+ "sources": [
+  "https://en.wikipedia.org/wiki/OpenAI_bulk_release_of_mathematical_papers",
+  "https://aiweekly.co/alerts/openai-posts-722-ai-generated-math-preprints-pulls-three"
+ ],
+ "written_by": "Claude",
+ "note": "試運転のために 2026-12-18 にあとから記録した。証拠としては数えない。日付は日本時間。"
+}

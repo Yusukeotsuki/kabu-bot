@@ -1,0 +1,2717 @@
+{
+ "data": {
+  "provider": "yfinance",
+  "fetched_on": "2026-12-18",
+  "start": "2000-01-03",
+  "end": "2026-12-16",
+  "missing": [],
+  "masked": 2,
+  "excluded": [],
+  "trimmed": {
+   "1306": "2015-01-05",
+   "7832 バンダイナムコHD": "2005-09-29",
+   "8309 三井住友トラストグループ": "2001-01-04",
+   "8766 東京海上HD": "2005-09-29",
+   "9201 日本航空": "2012-09-19"
+  },
+  "break_ratio": {
+   "1306": 0.099,
+   "7832": 0.235,
+   "8309": 0.386,
+   "8766": 11.597,
+   "9201": 1915.0
+  },
+  "first_dates": {
+   "^N225": "2000-01-04",
+   "1305": "2008-01-04",
+   "1306": "2015-01-05"
+  },
+  "universe_first_date_median": "2000-01-04",
+  "universe_first_date_latest": "2018-12-19"
+ },
+ "cost_bps_one_way": 20.0,
+ "universe_size": 122,
+ "indices": {
+  "^N225": {
+   "start": "2001-04-18",
+   "end": "2026-12-16",
+   "days": 6282,
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 339.8,
+     "cagr_pct": 5.9,
+     "max_dd_pct": 61.4,
+     "sharpe": 0.37,
+     "trades": 1,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 89.2,
+     "cagr_pct": 2.5,
+     "max_dd_pct": 39.5,
+     "sharpe": 0.24,
+     "trades": 216,
+     "exposure_pct": 61
+    },
+    "勢い（20日）": {
+     "return_pct": 20.9,
+     "cagr_pct": 0.7,
+     "max_dd_pct": 32.1,
+     "sharpe": 0.12,
+     "trades": 1312,
+     "exposure_pct": 35
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 97.6,
+     "cagr_pct": 2.7,
+     "max_dd_pct": 29.9,
+     "sharpe": 0.32,
+     "trades": 2320,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 78.5,
+     "cagr_pct": 2.3,
+     "max_dd_pct": 23.6,
+     "sharpe": 0.32,
+     "trades": 1438,
+     "exposure_pct": 24
+    }
+   },
+   "yearly": {
+    "持ち続ける": {
+     "2001": -20.1,
+     "2002": -18.6,
+     "2003": 24.5,
+     "2004": 7.6,
+     "2005": 40.2,
+     "2006": 6.9,
+     "2007": -11.1,
+     "2008": -42.1,
+     "2009": 19.0,
+     "2010": -3.0,
+     "2011": -17.3,
+     "2012": 22.9,
+     "2013": 56.7,
+     "2014": 7.1,
+     "2015": 9.1,
+     "2016": 0.4,
+     "2017": 19.1,
+     "2018": -12.1,
+     "2019": 18.2,
+     "2020": 16.0,
+     "2021": 4.9,
+     "2022": -9.4,
+     "2023": 28.2,
+     "2024": 19.2,
+     "2025": 26.2,
+     "2026": 15.3
+    },
+    "200日平均より上で持つ": {
+     "2001": 0.0,
+     "2002": -13.3,
+     "2003": 22.7,
+     "2004": -10.7,
+     "2005": 32.3,
+     "2006": -8.2,
+     "2007": -2.7,
+     "2008": 0.0,
+     "2009": 7.8,
+     "2010": -2.6,
+     "2011": -13.9,
+     "2012": -1.5,
+     "2013": 56.7,
+     "2014": -10.1,
+     "2015": -0.0,
+     "2016": 5.5,
+     "2017": 16.8,
+     "2018": -21.6,
+     "2019": 0.1,
+     "2020": 7.9,
+     "2021": -13.8,
+     "2022": -11.3,
+     "2023": 22.0,
+     "2024": -2.4,
+     "2025": 18.3,
+     "2026": 19.7
+    },
+    "勢い（20日）": {
+     "2001": -6.6,
+     "2002": -9.1,
+     "2003": 6.8,
+     "2004": -3.5,
+     "2005": 23.1,
+     "2006": -5.2,
+     "2007": -10.9,
+     "2008": -10.9,
+     "2009": 14.1,
+     "2010": -3.1,
+     "2011": -6.2,
+     "2012": 12.2,
+     "2013": 10.0,
+     "2014": -0.4,
+     "2015": 7.7,
+     "2016": -6.5,
+     "2017": 8.1,
+     "2018": -11.3,
+     "2019": -0.8,
+     "2020": 19.6,
+     "2021": -8.7,
+     "2022": -7.5,
+     "2023": 7.5,
+     "2024": -4.6,
+     "2025": 22.3,
+     "2026": -3.5
+    },
+    "勢い（3期間均等）": {
+     "2001": -6.6,
+     "2002": -8.4,
+     "2003": 12.3,
+     "2004": -3.5,
+     "2005": 30.4,
+     "2006": -3.8,
+     "2007": -7.6,
+     "2008": -5.6,
+     "2009": 9.4,
+     "2010": -1.2,
+     "2011": -4.1,
+     "2012": 11.8,
+     "2013": 21.8,
+     "2014": -0.3,
+     "2015": 3.6,
+     "2016": -1.8,
+     "2017": 6.9,
+     "2018": -8.9,
+     "2019": 1.3,
+     "2020": 15.6,
+     "2021": -2.6,
+     "2022": -13.2,
+     "2023": 9.3,
+     "2024": 4.8,
+     "2025": 27.1,
+     "2026": -3.0
+    },
+    "上向きのときだけ勢い": {
+     "2001": 0.0,
+     "2002": -8.6,
+     "2003": 8.0,
+     "2004": -2.3,
+     "2005": 25.6,
+     "2006": -5.6,
+     "2007": -5.1,
+     "2008": 0.0,
+     "2009": 6.8,
+     "2010": -0.6,
+     "2011": -3.2,
+     "2012": 7.6,
+     "2013": 23.8,
+     "2014": -2.4,
+     "2015": 1.4,
+     "2016": 5.7,
+     "2017": 1.8,
+     "2018": -9.7,
+     "2019": -0.4,
+     "2020": 2.6,
+     "2021": -2.7,
+     "2022": -5.3,
+     "2023": 7.6,
+     "2024": 5.4,
+     "2025": 20.6,
+     "2026": -2.8
+    }
+   },
+   "cost_x2": {
+    "勢い（20日）": {
+     "return_pct": -28.5,
+     "cagr_pct": -1.3,
+     "max_dd_pct": 43.5,
+     "sharpe": -0.07,
+     "trades": 1321,
+     "exposure_pct": 35
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 37.0,
+     "cagr_pct": 1.2,
+     "max_dd_pct": 32.1,
+     "sharpe": 0.17,
+     "trades": 2329,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 17.0,
+     "cagr_pct": 0.6,
+     "max_dd_pct": 36.5,
+     "sharpe": 0.12,
+     "trades": 1439,
+     "exposure_pct": 24
+    }
+   },
+   "delay": {
+    "勢い（20日）": {
+     "return_pct": 13.0,
+     "cagr_pct": 0.5,
+     "max_dd_pct": 31.5,
+     "sharpe": 0.1,
+     "trades": 1315,
+     "exposure_pct": 35
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 82.1,
+     "cagr_pct": 2.4,
+     "max_dd_pct": 29.9,
+     "sharpe": 0.29,
+     "trades": 2323,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 59.5,
+     "cagr_pct": 1.8,
+     "max_dd_pct": 32.2,
+     "sharpe": 0.26,
+     "trades": 1433,
+     "exposure_pct": 24
+    }
+   },
+   "grid": [
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": -33.7,
+     "cagr_pct": -1.6,
+     "max_dd_pct": 41.3,
+     "sharpe": -0.11,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": -4.1,
+     "cagr_pct": -0.2,
+     "max_dd_pct": 28.6,
+     "sharpe": 0.03,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": -24.6,
+     "cagr_pct": -1.1,
+     "max_dd_pct": 41.1,
+     "sharpe": -0.02,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 16.0,
+     "cagr_pct": 0.6,
+     "max_dd_pct": 35.3,
+     "sharpe": 0.11,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 20.9,
+     "cagr_pct": 0.7,
+     "max_dd_pct": 32.1,
+     "sharpe": 0.12,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 53.2,
+     "cagr_pct": 1.7,
+     "max_dd_pct": 28.2,
+     "sharpe": 0.21,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": -1.3,
+     "cagr_pct": -0.1,
+     "max_dd_pct": 48.8,
+     "sharpe": 0.06,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 45.5,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 37.6,
+     "sharpe": 0.18,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 67.5,
+     "cagr_pct": 2.0,
+     "max_dd_pct": 34.5,
+     "sharpe": 0.24,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 87.7,
+     "cagr_pct": 2.5,
+     "max_dd_pct": 34.0,
+     "sharpe": 0.28,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": 27.0,
+     "cagr_pct": 0.9,
+     "max_dd_pct": 42.5,
+     "sharpe": 0.14,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 30.3,
+     "cagr_pct": 1.0,
+     "max_dd_pct": 43.6,
+     "sharpe": 0.14,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 219.2,
+     "cagr_pct": 4.6,
+     "max_dd_pct": 24.8,
+     "sharpe": 0.47,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 218.9,
+     "cagr_pct": 4.6,
+     "max_dd_pct": 24.3,
+     "sharpe": 0.48,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": 86.5,
+     "cagr_pct": 2.5,
+     "max_dd_pct": 36.6,
+     "sharpe": 0.25,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 98.1,
+     "cagr_pct": 2.7,
+     "max_dd_pct": 35.4,
+     "sharpe": 0.27,
+     "hold_return_pct": 339.8,
+     "hold_sharpe": 0.37
+    }
+   ],
+   "switch": {
+    "high_missing_days": 0,
+    "short_only": {
+     "return_pct": -78.5,
+     "cagr_pct": -5.8,
+     "max_dd_pct": 85.0,
+     "sharpe": -0.39,
+     "trades": 380,
+     "stops": 9,
+     "short_pnl_pct": -78.5
+    },
+    "short_only_yearly": {
+     "2001": 8.0,
+     "2002": -2.3,
+     "2003": -10.0,
+     "2004": -18.9,
+     "2005": -2.3,
+     "2006": -17.6,
+     "2007": 7.2,
+     "2008": 21.0,
+     "2009": -1.5,
+     "2010": -2.7,
+     "2011": -11.8,
+     "2012": -18.2,
+     "2013": 0.0,
+     "2014": -17.3,
+     "2015": -8.2,
+     "2016": -15.8,
+     "2017": -2.0,
+     "2018": -5.1,
+     "2019": -9.8,
+     "2020": 4.1,
+     "2021": -14.7,
+     "2022": -2.7,
+     "2023": -4.7,
+     "2024": -18.8,
+     "2025": 3.4,
+     "2026": 4.1
+    },
+    "short_only_x2": {
+     "return_pct": -90.8,
+     "cagr_pct": -8.9,
+     "max_dd_pct": 93.4,
+     "sharpe": -0.63,
+     "trades": 380,
+     "stops": 9,
+     "short_pnl_pct": -90.8
+    },
+    "short_only_delay": {
+     "return_pct": -89.3,
+     "cagr_pct": -8.3,
+     "max_dd_pct": 92.0,
+     "sharpe": -0.61,
+     "trades": 404,
+     "stops": 25,
+     "short_pnl_pct": -89.3
+    },
+    "both_gate": {
+     "return_pct": 10.2,
+     "cagr_pct": 0.4,
+     "max_dd_pct": 41.4,
+     "sharpe": 0.09,
+     "trades": 1810,
+     "stops": 9,
+     "short_pnl_pct": -49.7
+    },
+    "both_gate_x2": {
+     "return_pct": -45.4,
+     "cagr_pct": -2.3,
+     "max_dd_pct": 58.2,
+     "sharpe": -0.21,
+     "trades": 1810,
+     "stops": 9,
+     "short_pnl_pct": -55.6
+    },
+    "both_gate_delay": {
+     "return_pct": -21.5,
+     "cagr_pct": -0.9,
+     "max_dd_pct": 51.6,
+     "sharpe": -0.05,
+     "trades": 1834,
+     "stops": 25,
+     "short_pnl_pct": -64.0
+    },
+    "long_gate": {
+     "return_pct": 78.6,
+     "cagr_pct": 2.3,
+     "max_dd_pct": 23.6,
+     "sharpe": 0.32,
+     "trades": 1430,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "long_gate_x2": {
+     "return_pct": 17.1,
+     "cagr_pct": 0.6,
+     "max_dd_pct": 36.5,
+     "sharpe": 0.12,
+     "trades": 1430,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "long_gate_delay": {
+     "return_pct": 59.6,
+     "cagr_pct": 1.8,
+     "max_dd_pct": 32.2,
+     "sharpe": 0.26,
+     "trades": 1430,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "both_free": {
+     "return_pct": 22.9,
+     "cagr_pct": 0.8,
+     "max_dd_pct": 37.6,
+     "sharpe": 0.13,
+     "trades": 2698,
+     "stops": 9,
+     "short_pnl_pct": -49.2
+    },
+    "both_free_x2": {
+     "return_pct": -35.6,
+     "cagr_pct": -1.7,
+     "max_dd_pct": 54.2,
+     "sharpe": -0.11,
+     "trades": 2697,
+     "stops": 9,
+     "short_pnl_pct": -55.0
+    },
+    "both_free_delay": {
+     "return_pct": -9.8,
+     "cagr_pct": -0.4,
+     "max_dd_pct": 44.5,
+     "sharpe": 0.02,
+     "trades": 2722,
+     "stops": 25,
+     "short_pnl_pct": -63.5
+    }
+   }
+  },
+  "1305": {
+   "start": "2009-04-22",
+   "end": "2026-12-16",
+   "days": 4329,
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 501.8,
+     "cagr_pct": 10.7,
+     "max_dd_pct": 32.7,
+     "sharpe": 0.62,
+     "trades": 1,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 79.9,
+     "cagr_pct": 3.4,
+     "max_dd_pct": 34.2,
+     "sharpe": 0.3,
+     "trades": 158,
+     "exposure_pct": 67
+    },
+    "勢い（20日）": {
+     "return_pct": 0.5,
+     "cagr_pct": 0.0,
+     "max_dd_pct": 36.3,
+     "sharpe": 0.05,
+     "trades": 983,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 51.8,
+     "cagr_pct": 2.4,
+     "max_dd_pct": 20.7,
+     "sharpe": 0.33,
+     "trades": 1641,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 42.4,
+     "cagr_pct": 2.0,
+     "max_dd_pct": 22.3,
+     "sharpe": 0.31,
+     "trades": 1099,
+     "exposure_pct": 26
+    }
+   },
+   "yearly": {
+    "持ち続ける": {
+     "2009": 6.4,
+     "2010": -0.7,
+     "2011": -18.5,
+     "2012": 18.2,
+     "2013": 54.3,
+     "2014": 10.3,
+     "2015": 11.7,
+     "2016": 0.2,
+     "2017": 22.2,
+     "2018": -16.1,
+     "2019": 17.9,
+     "2020": 7.3,
+     "2021": 12.7,
+     "2022": -2.3,
+     "2023": 27.9,
+     "2024": 20.3,
+     "2025": 25.5,
+     "2026": 12.5
+    },
+    "200日平均より上で持つ": {
+     "2009": -10.1,
+     "2010": -7.0,
+     "2011": -13.2,
+     "2012": 4.2,
+     "2013": 54.3,
+     "2014": -5.3,
+     "2015": -7.7,
+     "2016": 10.5,
+     "2017": 22.2,
+     "2018": -15.5,
+     "2019": 9.1,
+     "2020": -5.5,
+     "2021": 9.6,
+     "2022": -15.9,
+     "2023": 24.4,
+     "2024": -0.9,
+     "2025": 18.3,
+     "2026": 11.6
+    },
+    "勢い（20日）": {
+     "2009": 5.9,
+     "2010": 3.4,
+     "2011": -6.0,
+     "2012": 8.6,
+     "2013": 14.4,
+     "2014": 0.6,
+     "2015": 6.8,
+     "2016": -8.0,
+     "2017": 5.0,
+     "2018": -11.1,
+     "2019": 5.9,
+     "2020": 9.1,
+     "2021": -8.9,
+     "2022": -6.8,
+     "2023": 1.0,
+     "2024": -8.7,
+     "2025": -2.2,
+     "2026": -3.7
+    },
+    "勢い（3期間均等）": {
+     "2009": 5.3,
+     "2010": 0.4,
+     "2011": -6.2,
+     "2012": 10.3,
+     "2013": 26.8,
+     "2014": 2.2,
+     "2015": 5.8,
+     "2016": 1.4,
+     "2017": 5.3,
+     "2018": -9.5,
+     "2019": 5.5,
+     "2020": 4.8,
+     "2021": -3.4,
+     "2022": -10.7,
+     "2023": 6.4,
+     "2024": -0.9,
+     "2025": 9.7,
+     "2026": -4.9
+    },
+    "上向きのときだけ勢い": {
+     "2009": -5.1,
+     "2010": 3.0,
+     "2011": 0.8,
+     "2012": 13.5,
+     "2013": 25.3,
+     "2014": 0.1,
+     "2015": 3.8,
+     "2016": 8.5,
+     "2017": 1.4,
+     "2018": -7.9,
+     "2019": 7.6,
+     "2020": -3.0,
+     "2021": -5.2,
+     "2022": -8.1,
+     "2023": 2.3,
+     "2024": -1.4,
+     "2025": 10.9,
+     "2026": -5.1
+    }
+   },
+   "cost_x2": {
+    "勢い（20日）": {
+     "return_pct": -32.1,
+     "cagr_pct": -2.2,
+     "max_dd_pct": 51.4,
+     "sharpe": -0.21,
+     "trades": 981,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 15.6,
+     "cagr_pct": 0.8,
+     "max_dd_pct": 27.5,
+     "sharpe": 0.14,
+     "trades": 1642,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 3.1,
+     "cagr_pct": 0.2,
+     "max_dd_pct": 36.6,
+     "sharpe": 0.06,
+     "trades": 1097,
+     "exposure_pct": 26
+    }
+   },
+   "delay": {
+    "勢い（20日）": {
+     "return_pct": 1.1,
+     "cagr_pct": 0.1,
+     "max_dd_pct": 38.4,
+     "sharpe": 0.05,
+     "trades": 980,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 50.6,
+     "cagr_pct": 2.3,
+     "max_dd_pct": 20.6,
+     "sharpe": 0.32,
+     "trades": 1638,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 29.6,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 26.7,
+     "sharpe": 0.23,
+     "trades": 1097,
+     "exposure_pct": 26
+    }
+   },
+   "grid": [
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": -20.4,
+     "cagr_pct": -1.3,
+     "max_dd_pct": 37.6,
+     "sharpe": -0.12,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": -4.0,
+     "cagr_pct": -0.2,
+     "max_dd_pct": 31.3,
+     "sharpe": 0.01,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": -6.2,
+     "cagr_pct": -0.4,
+     "max_dd_pct": 35.8,
+     "sharpe": 0.02,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 28.7,
+     "cagr_pct": 1.4,
+     "max_dd_pct": 24.5,
+     "sharpe": 0.19,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 0.5,
+     "cagr_pct": 0.0,
+     "max_dd_pct": 36.3,
+     "sharpe": 0.05,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 22.2,
+     "cagr_pct": 1.1,
+     "max_dd_pct": 31.3,
+     "sharpe": 0.17,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": 1.4,
+     "cagr_pct": 0.1,
+     "max_dd_pct": 37.3,
+     "sharpe": 0.06,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 12.3,
+     "cagr_pct": 0.7,
+     "max_dd_pct": 34.4,
+     "sharpe": 0.11,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 40.0,
+     "cagr_pct": 1.9,
+     "max_dd_pct": 25.4,
+     "sharpe": 0.25,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 39.3,
+     "cagr_pct": 1.9,
+     "max_dd_pct": 25.7,
+     "sharpe": 0.25,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": 3.3,
+     "cagr_pct": 0.2,
+     "max_dd_pct": 36.8,
+     "sharpe": 0.07,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 27.7,
+     "cagr_pct": 1.4,
+     "max_dd_pct": 33.1,
+     "sharpe": 0.18,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 115.5,
+     "cagr_pct": 4.4,
+     "max_dd_pct": 20.1,
+     "sharpe": 0.51,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 130.6,
+     "cagr_pct": 4.8,
+     "max_dd_pct": 18.0,
+     "sharpe": 0.55,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": 86.5,
+     "cagr_pct": 3.6,
+     "max_dd_pct": 27.3,
+     "sharpe": 0.36,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 91.5,
+     "cagr_pct": 3.7,
+     "max_dd_pct": 26.0,
+     "sharpe": 0.37,
+     "hold_return_pct": 501.8,
+     "hold_sharpe": 0.62
+    }
+   ],
+   "switch": {
+    "high_missing_days": 4,
+    "short_only": {
+     "return_pct": -79.7,
+     "cagr_pct": -8.6,
+     "max_dd_pct": 80.9,
+     "sharpe": -0.78,
+     "trades": 256,
+     "stops": 11,
+     "short_pnl_pct": -79.7
+    },
+    "short_only_yearly": {
+     "2009": -6.8,
+     "2010": -9.4,
+     "2011": -9.8,
+     "2012": -16.4,
+     "2013": 0.0,
+     "2014": -16.8,
+     "2015": -18.1,
+     "2016": -4.5,
+     "2017": 0.0,
+     "2018": 2.0,
+     "2019": -9.3,
+     "2020": -3.2,
+     "2021": -2.8,
+     "2022": -15.0,
+     "2023": -2.8,
+     "2024": -25.7,
+     "2025": -7.0,
+     "2026": -1.3
+    },
+    "short_only_x2": {
+     "return_pct": -88.4,
+     "cagr_pct": -11.5,
+     "max_dd_pct": 89.0,
+     "sharpe": -1.06,
+     "trades": 256,
+     "stops": 11,
+     "short_pnl_pct": -88.4
+    },
+    "short_only_delay": {
+     "return_pct": -82.0,
+     "cagr_pct": -9.3,
+     "max_dd_pct": 82.4,
+     "sharpe": -0.9,
+     "trades": 262,
+     "stops": 10,
+     "short_pnl_pct": -82.0
+    },
+    "both_gate": {
+     "return_pct": -15.2,
+     "cagr_pct": -0.9,
+     "max_dd_pct": 43.9,
+     "sharpe": -0.07,
+     "trades": 1350,
+     "stops": 11,
+     "short_pnl_pct": -51.7
+    },
+    "both_gate_x2": {
+     "return_pct": -49.0,
+     "cagr_pct": -3.7,
+     "max_dd_pct": 61.1,
+     "sharpe": -0.42,
+     "trades": 1350,
+     "stops": 11,
+     "short_pnl_pct": -56.8
+    },
+    "both_gate_delay": {
+     "return_pct": -25.9,
+     "cagr_pct": -1.7,
+     "max_dd_pct": 46.8,
+     "sharpe": -0.16,
+     "trades": 1355,
+     "stops": 10,
+     "short_pnl_pct": -50.7
+    },
+    "long_gate": {
+     "return_pct": 42.4,
+     "cagr_pct": 2.0,
+     "max_dd_pct": 22.3,
+     "sharpe": 0.31,
+     "trades": 1094,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "long_gate_x2": {
+     "return_pct": 3.1,
+     "cagr_pct": 0.2,
+     "max_dd_pct": 36.6,
+     "sharpe": 0.06,
+     "trades": 1094,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "long_gate_delay": {
+     "return_pct": 29.6,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 26.7,
+     "sharpe": 0.23,
+     "trades": 1093,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "both_free": {
+     "return_pct": -9.4,
+     "cagr_pct": -0.6,
+     "max_dd_pct": 38.9,
+     "sharpe": -0.02,
+     "trades": 1892,
+     "stops": 11,
+     "short_pnl_pct": -53.2
+    },
+    "both_free_x2": {
+     "return_pct": -42.7,
+     "cagr_pct": -3.1,
+     "max_dd_pct": 55.2,
+     "sharpe": -0.31,
+     "trades": 1892,
+     "stops": 11,
+     "short_pnl_pct": -58.9
+    },
+    "both_free_delay": {
+     "return_pct": -13.7,
+     "cagr_pct": -0.8,
+     "max_dd_pct": 39.5,
+     "sharpe": -0.05,
+     "trades": 1897,
+     "stops": 10,
+     "short_pnl_pct": -54.6
+    }
+   }
+  },
+  "1306": {
+   "start": "2016-04-21",
+   "end": "2026-12-16",
+   "days": 2619,
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 241.3,
+     "cagr_pct": 12.2,
+     "max_dd_pct": 32.7,
+     "sharpe": 0.72,
+     "trades": 1,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 64.3,
+     "cagr_pct": 4.8,
+     "max_dd_pct": 31.6,
+     "sharpe": 0.41,
+     "trades": 107,
+     "exposure_pct": 74
+    },
+    "勢い（20日）": {
+     "return_pct": -21.9,
+     "cagr_pct": -2.3,
+     "max_dd_pct": 33.0,
+     "sharpe": -0.26,
+     "trades": 662,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 2.1,
+     "cagr_pct": 0.2,
+     "max_dd_pct": 20.9,
+     "sharpe": 0.06,
+     "trades": 1086,
+     "exposure_pct": 34
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": -6.0,
+     "cagr_pct": -0.6,
+     "max_dd_pct": 24.0,
+     "sharpe": -0.05,
+     "trades": 811,
+     "exposure_pct": 27
+    }
+   },
+   "yearly": {
+    "持ち続ける": {
+     "2016": 10.1,
+     "2017": 22.1,
+     "2018": -15.8,
+     "2019": 17.7,
+     "2020": 7.4,
+     "2021": 12.7,
+     "2022": -2.4,
+     "2023": 28.2,
+     "2024": 20.3,
+     "2025": 25.6,
+     "2026": 12.2
+    },
+    "200日平均より上で持つ": {
+     "2016": 9.9,
+     "2017": 22.1,
+     "2018": -14.7,
+     "2019": 9.1,
+     "2020": -5.5,
+     "2021": 6.5,
+     "2022": -16.1,
+     "2023": 25.4,
+     "2024": -7.5,
+     "2025": 20.9,
+     "2026": 11.2
+    },
+    "勢い（20日）": {
+     "2016": -0.6,
+     "2017": 5.3,
+     "2018": -9.6,
+     "2019": 5.5,
+     "2020": 9.1,
+     "2021": -9.2,
+     "2022": -7.3,
+     "2023": 0.1,
+     "2024": -8.2,
+     "2025": -1.5,
+     "2026": -5.7
+    },
+    "勢い（3期間均等）": {
+     "2016": 3.7,
+     "2017": 5.8,
+     "2018": -9.3,
+     "2019": 5.5,
+     "2020": 4.9,
+     "2021": -3.5,
+     "2022": -11.1,
+     "2023": 5.9,
+     "2024": -0.7,
+     "2025": 9.2,
+     "2026": -6.0
+    },
+    "上向きのときだけ勢い": {
+     "2016": 8.1,
+     "2017": 1.0,
+     "2018": -8.1,
+     "2019": 7.6,
+     "2020": -3.9,
+     "2021": -4.4,
+     "2022": -8.7,
+     "2023": 1.5,
+     "2024": -2.2,
+     "2025": 11.6,
+     "2026": -6.2
+    }
+   },
+   "cost_x2": {
+    "勢い（20日）": {
+     "return_pct": -40.0,
+     "cagr_pct": -4.7,
+     "max_dd_pct": 42.9,
+     "sharpe": -0.57,
+     "trades": 660,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": -15.0,
+     "cagr_pct": -1.5,
+     "max_dd_pct": 26.6,
+     "sharpe": -0.17,
+     "trades": 1082,
+     "exposure_pct": 34
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": -25.8,
+     "cagr_pct": -2.8,
+     "max_dd_pct": 36.3,
+     "sharpe": -0.39,
+     "trades": 810,
+     "exposure_pct": 27
+    }
+   },
+   "delay": {
+    "勢い（20日）": {
+     "return_pct": -20.0,
+     "cagr_pct": -2.1,
+     "max_dd_pct": 31.8,
+     "sharpe": -0.22,
+     "trades": 660,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 6.0,
+     "cagr_pct": 0.5,
+     "max_dd_pct": 20.7,
+     "sharpe": 0.11,
+     "trades": 1086,
+     "exposure_pct": 34
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": -7.0,
+     "cagr_pct": -0.7,
+     "max_dd_pct": 27.2,
+     "sharpe": -0.06,
+     "trades": 812,
+     "exposure_pct": 27
+    }
+   },
+   "grid": [
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": -32.2,
+     "cagr_pct": -3.6,
+     "max_dd_pct": 33.3,
+     "sharpe": -0.45,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": -16.9,
+     "cagr_pct": -1.7,
+     "max_dd_pct": 26.9,
+     "sharpe": -0.21,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": -25.6,
+     "cagr_pct": -2.7,
+     "max_dd_pct": 31.0,
+     "sharpe": -0.24,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 1.1,
+     "cagr_pct": 0.1,
+     "max_dd_pct": 23.3,
+     "sharpe": 0.06,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": -21.9,
+     "cagr_pct": -2.3,
+     "max_dd_pct": 33.0,
+     "sharpe": -0.26,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": -1.7,
+     "cagr_pct": -0.2,
+     "max_dd_pct": 26.8,
+     "sharpe": 0.02,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": -13.0,
+     "cagr_pct": -1.3,
+     "max_dd_pct": 35.8,
+     "sharpe": -0.08,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 5.0,
+     "cagr_pct": 0.5,
+     "max_dd_pct": 29.9,
+     "sharpe": 0.1,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": -7.0,
+     "cagr_pct": -0.7,
+     "max_dd_pct": 25.7,
+     "sharpe": -0.04,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 4.9,
+     "cagr_pct": 0.4,
+     "max_dd_pct": 22.2,
+     "sharpe": 0.1,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": -5.3,
+     "cagr_pct": -0.5,
+     "max_dd_pct": 30.8,
+     "sharpe": 0.0,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 16.7,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 26.3,
+     "sharpe": 0.19,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 5,
+     "return_pct": 35.2,
+     "cagr_pct": 2.9,
+     "max_dd_pct": 20.9,
+     "sharpe": 0.38,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 10,
+     "return_pct": 47.8,
+     "cagr_pct": 3.7,
+     "max_dd_pct": 16.5,
+     "sharpe": 0.48,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 5,
+     "return_pct": 41.4,
+     "cagr_pct": 3.3,
+     "max_dd_pct": 24.7,
+     "sharpe": 0.37,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 10,
+     "return_pct": 47.8,
+     "cagr_pct": 3.7,
+     "max_dd_pct": 23.4,
+     "sharpe": 0.41,
+     "hold_return_pct": 241.3,
+     "hold_sharpe": 0.72
+    }
+   ],
+   "switch": {
+    "high_missing_days": 0,
+    "short_only": {
+     "return_pct": -57.7,
+     "cagr_pct": -7.7,
+     "max_dd_pct": 60.4,
+     "sharpe": -0.76,
+     "trades": 146,
+     "stops": 2,
+     "short_pnl_pct": -57.7
+    },
+    "short_only_yearly": {
+     "2016": -10.0,
+     "2017": 0.0,
+     "2018": 0.9,
+     "2019": -10.8,
+     "2020": -5.2,
+     "2021": -5.6,
+     "2022": -15.7,
+     "2023": -2.2,
+     "2024": -24.5,
+     "2025": -4.7,
+     "2026": -1.4
+    },
+    "short_only_x2": {
+     "return_pct": -69.2,
+     "cagr_pct": -10.4,
+     "max_dd_pct": 70.3,
+     "sharpe": -1.05,
+     "trades": 146,
+     "stops": 2,
+     "short_pnl_pct": -69.2
+    },
+    "short_only_delay": {
+     "return_pct": -61.2,
+     "cagr_pct": -8.5,
+     "max_dd_pct": 62.7,
+     "sharpe": -0.88,
+     "trades": 146,
+     "stops": 3,
+     "short_pnl_pct": -61.2
+    },
+    "both_gate": {
+     "return_pct": -29.1,
+     "cagr_pct": -3.2,
+     "max_dd_pct": 40.4,
+     "sharpe": -0.39,
+     "trades": 955,
+     "stops": 2,
+     "short_pnl_pct": -23.8
+    },
+    "both_gate_x2": {
+     "return_pct": -49.6,
+     "cagr_pct": -6.2,
+     "max_dd_pct": 54.2,
+     "sharpe": -0.82,
+     "trades": 955,
+     "stops": 2,
+     "short_pnl_pct": -28.1
+    },
+    "both_gate_delay": {
+     "return_pct": -31.9,
+     "cagr_pct": -3.5,
+     "max_dd_pct": 43.3,
+     "sharpe": -0.43,
+     "trades": 955,
+     "stops": 3,
+     "short_pnl_pct": -25.7
+    },
+    "long_gate": {
+     "return_pct": -6.0,
+     "cagr_pct": -0.6,
+     "max_dd_pct": 24.0,
+     "sharpe": -0.05,
+     "trades": 809,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "long_gate_x2": {
+     "return_pct": -25.8,
+     "cagr_pct": -2.8,
+     "max_dd_pct": 36.3,
+     "sharpe": -0.39,
+     "trades": 809,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "long_gate_delay": {
+     "return_pct": -7.0,
+     "cagr_pct": -0.7,
+     "max_dd_pct": 27.2,
+     "sharpe": -0.06,
+     "trades": 809,
+     "stops": 0,
+     "short_pnl_pct": 0.0
+    },
+    "both_free": {
+     "return_pct": -22.8,
+     "cagr_pct": -2.4,
+     "max_dd_pct": 34.1,
+     "sharpe": -0.27,
+     "trades": 1225,
+     "stops": 2,
+     "short_pnl_pct": -25.1
+    },
+    "both_free_x2": {
+     "return_pct": -42.1,
+     "cagr_pct": -5.0,
+     "max_dd_pct": 47.1,
+     "sharpe": -0.61,
+     "trades": 1225,
+     "stops": 2,
+     "short_pnl_pct": -30.0
+    },
+    "both_free_delay": {
+     "return_pct": -22.3,
+     "cagr_pct": -2.3,
+     "max_dd_pct": 35.4,
+     "sharpe": -0.26,
+     "trades": 1227,
+     "stops": 3,
+     "short_pnl_pct": -27.5
+    }
+   }
+  }
+ },
+ "windows": [
+  {
+   "label": "2003年〜",
+   "n": 96,
+   "start": "2003-01-01",
+   "end": "2026-12-16",
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 1349.9,
+     "cagr_pct": 11.7,
+     "max_dd_pct": 60.7,
+     "sharpe": 0.61,
+     "trades_per_stock": 1.0,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 322.9,
+     "cagr_pct": 6.1,
+     "max_dd_pct": 43.7,
+     "sharpe": 0.51,
+     "trades_per_stock": 215.4,
+     "exposure_pct": 60
+    },
+    "勢い（20日）": {
+     "return_pct": 44.5,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 32.6,
+     "sharpe": 0.22,
+     "trades_per_stock": 1319.9,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 121.4,
+     "cagr_pct": 3.3,
+     "max_dd_pct": 26.6,
+     "sharpe": 0.44,
+     "trades_per_stock": 2244.5,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 50.7,
+     "cagr_pct": 1.7,
+     "max_dd_pct": 26.0,
+     "sharpe": 0.31,
+     "trades_per_stock": 1366.3,
+     "exposure_pct": 24
+    }
+   },
+   "bench_hold": {
+    "code": "^N225",
+    "return_pct": 568.0,
+    "cagr_pct": 8.3,
+    "max_dd_pct": 61.4,
+    "sharpe": 0.46
+   },
+   "yearly": {
+    "持ち続ける": {
+     "2003": 39.4,
+     "2004": 18.9,
+     "2005": 53.3,
+     "2006": 5.2,
+     "2007": -4.0,
+     "2008": -43.8,
+     "2009": 21.9,
+     "2010": 3.6,
+     "2011": -14.6,
+     "2012": 21.5,
+     "2013": 66.5,
+     "2014": 14.7,
+     "2015": 8.1,
+     "2016": 1.9,
+     "2017": 29.1,
+     "2018": -17.9,
+     "2019": 25.6,
+     "2020": 19.5,
+     "2021": 12.5,
+     "2022": -7.6,
+     "2023": 34.4,
+     "2024": 18.4,
+     "2025": 28.5,
+     "2026": 7.8
+    },
+    "200日平均より上で持つ": {
+     "2003": 23.6,
+     "2004": 4.6,
+     "2005": 40.8,
+     "2006": -7.0,
+     "2007": -4.8,
+     "2008": -15.7,
+     "2009": 1.9,
+     "2010": -6.9,
+     "2011": -9.8,
+     "2012": 4.6,
+     "2013": 55.5,
+     "2014": -1.6,
+     "2015": 1.0,
+     "2016": -0.7,
+     "2017": 24.8,
+     "2018": -11.3,
+     "2019": 5.2,
+     "2020": 4.6,
+     "2021": 11.9,
+     "2022": -8.9,
+     "2023": 29.7,
+     "2024": 6.3,
+     "2025": 22.4,
+     "2026": 8.2
+    },
+    "勢い（20日）": {
+     "2003": 14.6,
+     "2004": -1.3,
+     "2005": 23.7,
+     "2006": -6.0,
+     "2007": -5.5,
+     "2008": -16.7,
+     "2009": 5.8,
+     "2010": -1.4,
+     "2011": -9.6,
+     "2012": 12.1,
+     "2013": 14.8,
+     "2014": 0.5,
+     "2015": 4.7,
+     "2016": -5.4,
+     "2017": 7.6,
+     "2018": -8.7,
+     "2019": 3.0,
+     "2020": 8.0,
+     "2021": -3.4,
+     "2022": -7.5,
+     "2023": 6.0,
+     "2024": 0.1,
+     "2025": 8.7,
+     "2026": 2.5
+    },
+    "勢い（3期間均等）": {
+     "2003": 18.9,
+     "2004": -1.0,
+     "2005": 30.8,
+     "2006": -4.6,
+     "2007": -4.8,
+     "2008": -12.2,
+     "2009": 7.4,
+     "2010": -0.4,
+     "2011": -8.2,
+     "2012": 10.9,
+     "2013": 20.4,
+     "2014": 2.3,
+     "2015": 1.2,
+     "2016": 0.2,
+     "2017": 8.5,
+     "2018": -8.6,
+     "2019": 4.4,
+     "2020": 6.3,
+     "2021": 0.8,
+     "2022": -8.1,
+     "2023": 9.5,
+     "2024": 4.4,
+     "2025": 12.1,
+     "2026": 1.7
+    },
+    "上向きのときだけ勢い": {
+     "2003": 12.1,
+     "2004": -2.0,
+     "2005": 22.2,
+     "2006": -4.9,
+     "2007": -4.5,
+     "2008": -7.8,
+     "2009": -3.7,
+     "2010": -2.8,
+     "2011": -4.0,
+     "2012": 6.2,
+     "2013": 16.1,
+     "2014": 0.3,
+     "2015": 1.2,
+     "2016": 1.7,
+     "2017": 5.5,
+     "2018": -4.7,
+     "2019": 0.6,
+     "2020": 1.9,
+     "2021": -0.3,
+     "2022": -4.0,
+     "2023": 5.5,
+     "2024": 3.7,
+     "2025": 7.9,
+     "2026": 0.8
+    }
+   },
+   "beats": {
+    "200日平均より上で持つ": {
+     "n": 96,
+     "return": 3,
+     "sharpe": 7,
+     "max_dd": 62
+    },
+    "勢い（20日）": {
+     "n": 96,
+     "return": 1,
+     "sharpe": 0,
+     "max_dd": 74
+    },
+    "勢い（3期間均等）": {
+     "n": 96,
+     "return": 2,
+     "sharpe": 3,
+     "max_dd": 90
+    },
+    "上向きのときだけ勢い": {
+     "n": 96,
+     "return": 1,
+     "sharpe": 3,
+     "max_dd": 85
+    }
+   },
+   "cost_x2": {
+    "勢い（20日）": {
+     "return_pct": -13.0,
+     "cagr_pct": -0.6,
+     "max_dd_pct": 43.2,
+     "sharpe": -0.03,
+     "trades_per_stock": 1321.0,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 54.9,
+     "cagr_pct": 1.8,
+     "max_dd_pct": 29.9,
+     "sharpe": 0.26,
+     "trades_per_stock": 2244.6,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": -2.9,
+     "cagr_pct": -0.1,
+     "max_dd_pct": 34.1,
+     "sharpe": 0.01,
+     "trades_per_stock": 1366.3,
+     "exposure_pct": 24
+    }
+   },
+   "delay": {
+    "勢い（20日）": {
+     "return_pct": 42.4,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 31.9,
+     "sharpe": 0.22,
+     "trades_per_stock": 1320.4,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 124.7,
+     "cagr_pct": 3.4,
+     "max_dd_pct": 25.3,
+     "sharpe": 0.44,
+     "trades_per_stock": 2245.2,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 50.4,
+     "cagr_pct": 1.7,
+     "max_dd_pct": 24.4,
+     "sharpe": 0.31,
+     "trades_per_stock": 1366.3,
+     "exposure_pct": 24
+    }
+   },
+   "grid": [
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 5,
+     "n": 98,
+     "return_pct": -10.9,
+     "cagr_pct": -0.5,
+     "max_dd_pct": 39.8,
+     "sharpe": -0.02,
+     "trades_per_stock": 1870.8,
+     "exposure_pct": 34,
+     "hold_return_pct": 1341.0,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 10,
+     "top_pct": 33,
+     "hold": 10,
+     "n": 98,
+     "return_pct": 28.2,
+     "cagr_pct": 1.0,
+     "max_dd_pct": 29.7,
+     "sharpe": 0.17,
+     "trades_per_stock": 2737.4,
+     "exposure_pct": 34,
+     "hold_return_pct": 1341.0,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 5,
+     "n": 98,
+     "return_pct": 34.9,
+     "cagr_pct": 1.2,
+     "max_dd_pct": 44.9,
+     "sharpe": 0.17,
+     "trades_per_stock": 2051.3,
+     "exposure_pct": 50,
+     "hold_return_pct": 1341.0,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 10,
+     "top_pct": 50,
+     "hold": 10,
+     "n": 98,
+     "return_pct": 100.4,
+     "cagr_pct": 2.9,
+     "max_dd_pct": 37.7,
+     "sharpe": 0.32,
+     "trades_per_stock": 3050.3,
+     "exposure_pct": 50,
+     "hold_return_pct": 1341.0,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 5,
+     "n": 98,
+     "return_pct": 42.6,
+     "cagr_pct": 1.5,
+     "max_dd_pct": 33.0,
+     "sharpe": 0.22,
+     "trades_per_stock": 1320.5,
+     "exposure_pct": 34,
+     "hold_return_pct": 1341.0,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 20,
+     "top_pct": 33,
+     "hold": 10,
+     "n": 97,
+     "return_pct": 79.4,
+     "cagr_pct": 2.4,
+     "max_dd_pct": 26.3,
+     "sharpe": 0.33,
+     "trades_per_stock": 1879.1,
+     "exposure_pct": 34,
+     "hold_return_pct": 1337.8,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 5,
+     "n": 98,
+     "return_pct": 93.5,
+     "cagr_pct": 2.8,
+     "max_dd_pct": 39.9,
+     "sharpe": 0.3,
+     "trades_per_stock": 1435.7,
+     "exposure_pct": 51,
+     "hold_return_pct": 1341.0,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 20,
+     "top_pct": 50,
+     "hold": 10,
+     "n": 97,
+     "return_pct": 131.6,
+     "cagr_pct": 3.5,
+     "max_dd_pct": 34.6,
+     "sharpe": 0.37,
+     "trades_per_stock": 2060.0,
+     "exposure_pct": 51,
+     "hold_return_pct": 1337.8,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 5,
+     "n": 96,
+     "return_pct": 104.4,
+     "cagr_pct": 3.0,
+     "max_dd_pct": 23.8,
+     "sharpe": 0.38,
+     "trades_per_stock": 965.2,
+     "exposure_pct": 35,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 40,
+     "top_pct": 33,
+     "hold": 10,
+     "n": 96,
+     "return_pct": 135.5,
+     "cagr_pct": 3.6,
+     "max_dd_pct": 22.2,
+     "sharpe": 0.45,
+     "trades_per_stock": 1354.9,
+     "exposure_pct": 35,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 5,
+     "n": 96,
+     "return_pct": 173.8,
+     "cagr_pct": 4.2,
+     "max_dd_pct": 33.8,
+     "sharpe": 0.42,
+     "trades_per_stock": 1034.7,
+     "exposure_pct": 51,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 40,
+     "top_pct": 50,
+     "hold": 10,
+     "n": 96,
+     "return_pct": 215.2,
+     "cagr_pct": 4.8,
+     "max_dd_pct": 32.3,
+     "sharpe": 0.47,
+     "trades_per_stock": 1470.2,
+     "exposure_pct": 51,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 5,
+     "n": 96,
+     "return_pct": 207.2,
+     "cagr_pct": 4.7,
+     "max_dd_pct": 27.3,
+     "sharpe": 0.56,
+     "trades_per_stock": 810.6,
+     "exposure_pct": 35,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 60,
+     "top_pct": 33,
+     "hold": 10,
+     "n": 96,
+     "return_pct": 260.5,
+     "cagr_pct": 5.4,
+     "max_dd_pct": 24.2,
+     "sharpe": 0.63,
+     "trades_per_stock": 1117.9,
+     "exposure_pct": 35,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 5,
+     "n": 96,
+     "return_pct": 341.1,
+     "cagr_pct": 6.3,
+     "max_dd_pct": 37.4,
+     "sharpe": 0.58,
+     "trades_per_stock": 856.6,
+     "exposure_pct": 50,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    },
+    {
+     "lookback": 60,
+     "top_pct": 50,
+     "hold": 10,
+     "n": 96,
+     "return_pct": 424.7,
+     "cagr_pct": 7.1,
+     "max_dd_pct": 32.9,
+     "sharpe": 0.63,
+     "trades_per_stock": 1197.3,
+     "exposure_pct": 50,
+     "hold_return_pct": 1349.9,
+     "hold_sharpe": 0.61
+    }
+   ]
+  },
+  {
+   "label": "2003〜2012年",
+   "n": 96,
+   "start": "2003-01-01",
+   "end": "2012-12-28",
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 89.1,
+     "cagr_pct": 6.4,
+     "max_dd_pct": 60.7,
+     "sharpe": 0.38,
+     "trades_per_stock": 1.0,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 21.6,
+     "cagr_pct": 1.9,
+     "max_dd_pct": 43.7,
+     "sharpe": 0.22,
+     "trades_per_stock": 98.8,
+     "exposure_pct": 54
+    },
+    "勢い（20日）": {
+     "return_pct": 9.5,
+     "cagr_pct": 0.9,
+     "max_dd_pct": 32.6,
+     "sharpe": 0.14,
+     "trades_per_stock": 558.9,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 33.6,
+     "cagr_pct": 2.9,
+     "max_dd_pct": 26.6,
+     "sharpe": 0.37,
+     "trades_per_stock": 953.4,
+     "exposure_pct": 34
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 7.3,
+     "cagr_pct": 0.7,
+     "max_dd_pct": 26.0,
+     "sharpe": 0.15,
+     "trades_per_stock": 534.2,
+     "exposure_pct": 22
+    }
+   },
+   "bench_hold": {
+    "code": "^N225",
+    "return_pct": 19.7,
+    "cagr_pct": 1.8,
+    "max_dd_pct": 61.4,
+    "sharpe": 0.2
+   }
+  },
+  {
+   "label": "2013〜2019年",
+   "n": 115,
+   "start": "2013-01-04",
+   "end": "2019-12-30",
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 224.1,
+     "cagr_pct": 18.1,
+     "max_dd_pct": 29.5,
+     "sharpe": 0.93,
+     "trades_per_stock": 1.0,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 102.0,
+     "cagr_pct": 10.4,
+     "max_dd_pct": 22.0,
+     "sharpe": 0.81,
+     "trades_per_stock": 57.6,
+     "exposure_pct": 65
+    },
+    "勢い（20日）": {
+     "return_pct": 15.6,
+     "cagr_pct": 2.1,
+     "max_dd_pct": 17.8,
+     "sharpe": 0.32,
+     "trades_per_stock": 379.0,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 30.9,
+     "cagr_pct": 3.9,
+     "max_dd_pct": 14.3,
+     "sharpe": 0.54,
+     "trades_per_stock": 640.5,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 18.8,
+     "cagr_pct": 2.5,
+     "max_dd_pct": 13.2,
+     "sharpe": 0.44,
+     "trades_per_stock": 411.7,
+     "exposure_pct": 25
+    }
+   },
+   "bench_hold": {
+    "code": "^N225",
+    "return_pct": 122.6,
+    "cagr_pct": 12.1,
+    "max_dd_pct": 28.3,
+    "sharpe": 0.66
+   }
+  },
+  {
+   "label": "2020年〜",
+   "n": 121,
+   "start": "2020-01-06",
+   "end": "2026-12-16",
+   "rules": {
+    "持ち続ける": {
+     "return_pct": 239.4,
+     "cagr_pct": 19.3,
+     "max_dd_pct": 30.4,
+     "sharpe": 0.94,
+     "trades_per_stock": 1.0,
+     "exposure_pct": 100
+    },
+    "200日平均より上で持つ": {
+     "return_pct": 104.3,
+     "cagr_pct": 10.9,
+     "max_dd_pct": 20.8,
+     "sharpe": 0.79,
+     "trades_per_stock": 58.6,
+     "exposure_pct": 66
+    },
+    "勢い（20日）": {
+     "return_pct": 12.2,
+     "cagr_pct": 1.7,
+     "max_dd_pct": 14.1,
+     "sharpe": 0.27,
+     "trades_per_stock": 381.6,
+     "exposure_pct": 34
+    },
+    "勢い（3期間均等）": {
+     "return_pct": 24.6,
+     "cagr_pct": 3.2,
+     "max_dd_pct": 12.6,
+     "sharpe": 0.49,
+     "trades_per_stock": 650.8,
+     "exposure_pct": 35
+    },
+    "上向きのときだけ勢い": {
+     "return_pct": 12.3,
+     "cagr_pct": 1.7,
+     "max_dd_pct": 10.1,
+     "sharpe": 0.33,
+     "trades_per_stock": 426.7,
+     "exposure_pct": 25
+    }
+   },
+   "bench_hold": {
+    "code": "1306",
+    "return_pct": 159.1,
+    "cagr_pct": 14.8,
+    "max_dd_pct": 29.6,
+    "sharpe": 0.8
+   }
+  }
+ ],
+ "followup": {
+  "^N225": {
+   "start": "2002-01-28",
+   "end": "2026-12-16",
+   "hold": {
+    "return_pct": 468.4,
+    "cagr_pct": 7.2,
+    "max_dd_pct": 61.4,
+    "sharpe": 0.42
+   },
+   "rows": {
+    "勢い（60日）": {
+     "base": {
+      "return_pct": 254.5,
+      "cagr_pct": 5.2,
+      "max_dd_pct": 21.9,
+      "sharpe": 0.53,
+      "trades": 744,
+      "exposure_pct": 34
+     },
+     "cost_x2": {
+      "return_pct": 163.6,
+      "cagr_pct": 4.0,
+      "max_dd_pct": 25.8,
+      "sharpe": 0.42,
+      "trades": 745,
+      "exposure_pct": 34
+     },
+     "delay": {
+      "return_pct": 232.0,
+      "cagr_pct": 4.9,
+      "max_dd_pct": 21.5,
+      "sharpe": 0.5,
+      "trades": 744,
+      "exposure_pct": 34
+     }
+    },
+    "勢い（125日）": {
+     "base": {
+      "return_pct": 155.7,
+      "cagr_pct": 3.8,
+      "max_dd_pct": 30.6,
+      "sharpe": 0.37,
+      "trades": 555,
+      "exposure_pct": 37
+     },
+     "cost_x2": {
+      "return_pct": 105.3,
+      "cagr_pct": 2.9,
+      "max_dd_pct": 33.0,
+      "sharpe": 0.3,
+      "trades": 553,
+      "exposure_pct": 37
+     },
+     "delay": {
+      "return_pct": 147.0,
+      "cagr_pct": 3.7,
+      "max_dd_pct": 31.7,
+      "sharpe": 0.36,
+      "trades": 552,
+      "exposure_pct": 37
+     }
+    },
+    "勢い（250日）": {
+     "base": {
+      "return_pct": 194.0,
+      "cagr_pct": 4.4,
+      "max_dd_pct": 38.8,
+      "sharpe": 0.4,
+      "trades": 405,
+      "exposure_pct": 41
+     },
+     "cost_x2": {
+      "return_pct": 150.1,
+      "cagr_pct": 3.8,
+      "max_dd_pct": 41.1,
+      "sharpe": 0.35,
+      "trades": 407,
+      "exposure_pct": 41
+     },
+     "delay": {
+      "return_pct": 195.1,
+      "cagr_pct": 4.4,
+      "max_dd_pct": 38.2,
+      "sharpe": 0.4,
+      "trades": 406,
+      "exposure_pct": 41
+     }
+    },
+    "勢い（60・125・250日均等）": {
+     "base": {
+      "return_pct": 214.3,
+      "cagr_pct": 4.7,
+      "max_dd_pct": 21.4,
+      "sharpe": 0.49,
+      "trades": 1452,
+      "exposure_pct": 37
+     },
+     "cost_x2": {
+      "return_pct": 155.0,
+      "cagr_pct": 3.8,
+      "max_dd_pct": 24.7,
+      "sharpe": 0.41,
+      "trades": 1452,
+      "exposure_pct": 37
+     },
+     "delay": {
+      "return_pct": 205.6,
+      "cagr_pct": 4.6,
+      "max_dd_pct": 20.5,
+      "sharpe": 0.48,
+      "trades": 1451,
+      "exposure_pct": 37
+     }
+    }
+   }
+  },
+  "1305": {
+   "start": "2010-02-09",
+   "end": "2026-12-16",
+   "hold": {
+    "return_pct": 482.1,
+    "cagr_pct": 11.0,
+    "max_dd_pct": 32.7,
+    "sharpe": 0.64
+   },
+   "rows": {
+    "勢い（60日）": {
+     "base": {
+      "return_pct": 94.6,
+      "cagr_pct": 4.0,
+      "max_dd_pct": 20.1,
+      "sharpe": 0.48,
+      "trades": 581,
+      "exposure_pct": 35
+     },
+     "cost_x2": {
+      "return_pct": 54.5,
+      "cagr_pct": 2.6,
+      "max_dd_pct": 23.0,
+      "sharpe": 0.33,
+      "trades": 584,
+      "exposure_pct": 35
+     },
+     "delay": {
+      "return_pct": 83.5,
+      "cagr_pct": 3.7,
+      "max_dd_pct": 22.1,
+      "sharpe": 0.43,
+      "trades": 581,
+      "exposure_pct": 35
+     }
+    },
+    "勢い（125日）": {
+     "base": {
+      "return_pct": 104.7,
+      "cagr_pct": 4.3,
+      "max_dd_pct": 27.3,
+      "sharpe": 0.46,
+      "trades": 413,
+      "exposure_pct": 38
+     },
+     "cost_x2": {
+      "return_pct": 73.6,
+      "cagr_pct": 3.3,
+      "max_dd_pct": 27.8,
+      "sharpe": 0.36,
+      "trades": 418,
+      "exposure_pct": 38
+     },
+     "delay": {
+      "return_pct": 110.9,
+      "cagr_pct": 4.5,
+      "max_dd_pct": 27.0,
+      "sharpe": 0.47,
+      "trades": 415,
+      "exposure_pct": 38
+     }
+    },
+    "勢い（250日）": {
+     "base": {
+      "return_pct": 129.4,
+      "cagr_pct": 5.0,
+      "max_dd_pct": 41.0,
+      "sharpe": 0.49,
+      "trades": 268,
+      "exposure_pct": 42
+     },
+     "cost_x2": {
+      "return_pct": 105.8,
+      "cagr_pct": 4.4,
+      "max_dd_pct": 42.3,
+      "sharpe": 0.43,
+      "trades": 270,
+      "exposure_pct": 42
+     },
+     "delay": {
+      "return_pct": 121.8,
+      "cagr_pct": 4.8,
+      "max_dd_pct": 42.2,
+      "sharpe": 0.47,
+      "trades": 269,
+      "exposure_pct": 42
+     }
+    },
+    "勢い（60・125・250日均等）": {
+     "base": {
+      "return_pct": 115.4,
+      "cagr_pct": 4.6,
+      "max_dd_pct": 27.0,
+      "sharpe": 0.55,
+      "trades": 1052,
+      "exposure_pct": 38
+     },
+     "cost_x2": {
+      "return_pct": 84.0,
+      "cagr_pct": 3.7,
+      "max_dd_pct": 28.1,
+      "sharpe": 0.45,
+      "trades": 1052,
+      "exposure_pct": 38
+     },
+     "delay": {
+      "return_pct": 111.5,
+      "cagr_pct": 4.5,
+      "max_dd_pct": 27.9,
+      "sharpe": 0.53,
+      "trades": 1051,
+      "exposure_pct": 38
+     }
+    }
+   }
+  },
+  "1306": {
+   "start": "2017-02-02",
+   "end": "2026-12-16",
+   "hold": {
+    "return_pct": 206.5,
+    "cagr_pct": 12.0,
+    "max_dd_pct": 32.7,
+    "sharpe": 0.72
+   },
+   "rows": {
+    "勢い（60日）": {
+     "base": {
+      "return_pct": 18.5,
+      "cagr_pct": 1.7,
+      "max_dd_pct": 20.9,
+      "sharpe": 0.25,
+      "trades": 363,
+      "exposure_pct": 33
+     },
+     "cost_x2": {
+      "return_pct": 2.4,
+      "cagr_pct": 0.2,
+      "max_dd_pct": 24.1,
+      "sharpe": 0.07,
+      "trades": 365,
+      "exposure_pct": 33
+     },
+     "delay": {
+      "return_pct": 16.0,
+      "cagr_pct": 1.5,
+      "max_dd_pct": 21.9,
+      "sharpe": 0.23,
+      "trades": 362,
+      "exposure_pct": 33
+     }
+    },
+    "勢い（125日）": {
+     "base": {
+      "return_pct": 25.1,
+      "cagr_pct": 2.3,
+      "max_dd_pct": 20.3,
+      "sharpe": 0.3,
+      "trades": 262,
+      "exposure_pct": 36
+     },
+     "cost_x2": {
+      "return_pct": 12.6,
+      "cagr_pct": 1.2,
+      "max_dd_pct": 22.8,
+      "sharpe": 0.18,
+      "trades": 260,
+      "exposure_pct": 36
+     },
+     "delay": {
+      "return_pct": 24.3,
+      "cagr_pct": 2.2,
+      "max_dd_pct": 20.4,
+      "sharpe": 0.29,
+      "trades": 260,
+      "exposure_pct": 36
+     }
+    },
+    "勢い（250日）": {
+     "base": {
+      "return_pct": 84.7,
+      "cagr_pct": 6.4,
+      "max_dd_pct": 18.2,
+      "sharpe": 0.65,
+      "trades": 171,
+      "exposure_pct": 45
+     },
+     "cost_x2": {
+      "return_pct": 72.3,
+      "cagr_pct": 5.6,
+      "max_dd_pct": 21.3,
+      "sharpe": 0.58,
+      "trades": 171,
+      "exposure_pct": 45
+     },
+     "delay": {
+      "return_pct": 84.4,
+      "cagr_pct": 6.4,
+      "max_dd_pct": 19.3,
+      "sharpe": 0.65,
+      "trades": 170,
+      "exposure_pct": 45
+     }
+    },
+    "勢い（60・125・250日均等）": {
+     "base": {
+      "return_pct": 42.1,
+      "cagr_pct": 3.6,
+      "max_dd_pct": 15.9,
+      "sharpe": 0.49,
+      "trades": 666,
+      "exposure_pct": 38
+     },
+     "cost_x2": {
+      "return_pct": 28.5,
+      "cagr_pct": 2.6,
+      "max_dd_pct": 19.1,
+      "sharpe": 0.36,
+      "trades": 666,
+      "exposure_pct": 38
+     },
+     "delay": {
+      "return_pct": 41.3,
+      "cagr_pct": 3.5,
+      "max_dd_pct": 16.3,
+      "sharpe": 0.48,
+      "trades": 666,
+      "exposure_pct": 38
+     }
+    }
+   }
+  },
+  "universe": {
+   "start": "2003-01-01",
+   "end": "2026-12-16",
+   "n": 96,
+   "hold": {
+    "return_pct": 1349.9,
+    "cagr_pct": 11.7,
+    "max_dd_pct": 60.7,
+    "sharpe": 0.61,
+    "trades_per_stock": 1.0,
+    "exposure_pct": 100
+   },
+   "rows": {
+    "勢い（60日）": {
+     "base": {
+      "return_pct": 207.2,
+      "cagr_pct": 4.7,
+      "max_dd_pct": 27.3,
+      "sharpe": 0.56,
+      "trades_per_stock": 810.6,
+      "exposure_pct": 35,
+      "n": 96
+     },
+     "cost_x2": {
+      "return_pct": 127.3,
+      "cagr_pct": 3.4,
+      "max_dd_pct": 30.0,
+      "sharpe": 0.42,
+      "trades_per_stock": 810.5,
+      "exposure_pct": 35,
+      "n": 96
+     },
+     "delay": {
+      "return_pct": 216.9,
+      "cagr_pct": 4.9,
+      "max_dd_pct": 25.7,
+      "sharpe": 0.57,
+      "trades_per_stock": 811.2,
+      "exposure_pct": 35,
+      "n": 96
+     }
+    },
+    "勢い（125日）": {
+     "base": {
+      "return_pct": 233.0,
+      "cagr_pct": 5.1,
+      "max_dd_pct": 31.8,
+      "sharpe": 0.54,
+      "trades_per_stock": 592.0,
+      "exposure_pct": 36,
+      "n": 96
+     },
+     "cost_x2": {
+      "return_pct": 169.2,
+      "cagr_pct": 4.2,
+      "max_dd_pct": 35.1,
+      "sharpe": 0.46,
+      "trades_per_stock": 592.1,
+      "exposure_pct": 36,
+      "n": 96
+     },
+     "delay": {
+      "return_pct": 239.7,
+      "cagr_pct": 5.2,
+      "max_dd_pct": 31.8,
+      "sharpe": 0.55,
+      "trades_per_stock": 591.8,
+      "exposure_pct": 36,
+      "n": 96
+     }
+    },
+    "勢い（250日）": {
+     "base": {
+      "return_pct": 353.3,
+      "cagr_pct": 6.4,
+      "max_dd_pct": 27.9,
+      "sharpe": 0.64,
+      "trades_per_stock": 510.6,
+      "exposure_pct": 39,
+      "n": 96
+     },
+     "cost_x2": {
+      "return_pct": 278.4,
+      "cagr_pct": 5.6,
+      "max_dd_pct": 31.4,
+      "sharpe": 0.57,
+      "trades_per_stock": 509.9,
+      "exposure_pct": 39,
+      "n": 96
+     },
+     "delay": {
+      "return_pct": 349.8,
+      "cagr_pct": 6.4,
+      "max_dd_pct": 27.4,
+      "sharpe": 0.64,
+      "trades_per_stock": 510.2,
+      "exposure_pct": 39,
+      "n": 96
+     }
+    },
+    "勢い（60・125・250日均等）": {
+     "base": {
+      "return_pct": 261.8,
+      "cagr_pct": 5.4,
+      "max_dd_pct": 25.3,
+      "sharpe": 0.62,
+      "trades_per_stock": 1588.4,
+      "exposure_pct": 37,
+      "n": 96
+     },
+     "cost_x2": {
+      "return_pct": 189.1,
+      "cagr_pct": 4.5,
+      "max_dd_pct": 30.0,
+      "sharpe": 0.52,
+      "trades_per_stock": 1588.8,
+      "exposure_pct": 37,
+      "n": 96
+     },
+     "delay": {
+      "return_pct": 272.1,
+      "cagr_pct": 5.6,
+      "max_dd_pct": 23.7,
+      "sharpe": 0.63,
+      "trades_per_stock": 1588.4,
+      "exposure_pct": 37,
+      "n": 96
+     }
+    }
+   },
+   "beats": {
+    "n": 96,
+    "return": 8,
+    "sharpe": 16,
+    "max_dd": 95
+   }
+  }
+ }
+}

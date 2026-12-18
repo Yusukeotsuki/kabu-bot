@@ -4,6 +4,13 @@
   python -m kabu backtest    過去データで全戦略を検証し、レポートを作る
   python -m kabu paper       日々の模擬売買を1回進め、レポートを作る
   python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
+  python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
+  python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
+  python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
+  python -m kabu ai-map      AIの進歩の影響の地図と、出来事の記録を確かめる（--score で採点。口座には触れない）
+  python -m kabu factors     論文にもとづく銘柄選びの候補（配当利回りなど9つ）を、過去の株価と配当で確かめる（口座には触れない。--diagnose でデータの状態だけ）
+  python -m kabu tsmom       時系列モメンタムを論文の形で、東証のETF（株・債券・金・原油・REIT）で確かめる（口座には触れない）
+  python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
 """
 
 from __future__ import annotations
@@ -15,7 +22,7 @@ from pathlib import Path
 
 from . import data
 from .report import write_report
-from .runner import load_config, run_backtest, run_paper
+from .runner import load_config, run_backtest, run_paper, settled_cutoff
 
 
 def _universe(cfg):
@@ -32,7 +39,7 @@ def _print_summary(result: dict) -> None:
     if result["is_synthetic"]:
         print("※ 合成データでの動作確認です。成績として読まないでください。")
     print(f"{'':<28}{'最終資産':>12}{'損益率':>9}{'年率':>9}{'最大下落':>9}{'売買':>6}")
-    rows = result["strategies"] + [result["benchmark"]]
+    rows = result["strategies"] + [result["benchmark"]] + ([result["benchmark_equal"]] if result.get("benchmark_equal") else [])
     for r in rows:
         m = r["metrics"]
         label = r["label"][:14]
@@ -45,13 +52,14 @@ def cmd_fetch(cfg, args):
     bench = cfg["data"]["benchmark"]
     all_codes = [bench] + [c for c in codes if c != bench]
     print(f"{len(all_codes)}銘柄の株価を取得します…")
-    opens, closes, missing = data.fetch_yfinance(all_codes, cfg["data"]["start"])
+    opens, closes, missing, volumes = data.fetch_yfinance(all_codes, cfg["data"]["start"], with_volume=True)
     if bench not in closes.columns:
         raise SystemExit(f"基準の {bench} を取得できませんでした。")
     meta = {"provider": "yfinance", "fetched_at": datetime.now().isoformat(timespec="seconds"),
             "start": str(closes.index[0].date()), "end": str(closes.index[-1].date()),
             "missing": missing}
     data.save_cache(cfg["data"]["cache_dir"], opens, closes, meta)
+    data.save_volume(cfg["data"]["cache_dir"], volumes)
     print(f"保存しました: {meta['start']} 〜 {meta['end']}（{closes.shape[1]}銘柄）")
     if missing:
         print(f"取得できなかった銘柄: {', '.join(missing)}（universe.csv の見直し候補）")
@@ -100,10 +108,45 @@ def cmd_backtest(cfg, args):
 
 
 def cmd_paper(cfg, args):
+    from . import decisions
     if not args.no_fetch:
         cmd_fetch(cfg, args)
     opens, closes, universe, names, label, issues = _load_real(cfg)
-    _finish(run_paper(cfg, opens, closes, universe, names, label), "paper", issues)
+    uni = data.load_universe(cfg["data"]["universe_file"])
+    themes = {c: t for c, t in zip(uni["code"], uni["theme"]) if t}
+    volumes = data.load_volume(cfg["data"]["cache_dir"])
+    result = run_paper(cfg, opens, closes, universe, names, label, volumes=volumes, themes=themes)
+    sig = result.pop("signals", None)
+    _finish(result, "paper", issues)
+    if sig is not None:                                       # Claude が夕方に読む材料
+        Path("signals").mkdir(exist_ok=True)
+        (Path("signals") / f"{sig['date']}.json").write_text(
+            json.dumps(sig, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"きっかけ（{sig['date']}）: {len(sig['triggers'])} 件 → signals/{sig['date']}.json")
+    ddir = cfg.get("accounts", {}).get("claude", {}).get("decisions_dir", "decisions")
+    if Path(ddir).exists():
+        cut = result["period"][1]                             # 終値が確定している最後の日まで
+        o, c = opens[opens.index <= cut], closes[closes.index <= cut]
+        sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"], universe=universe)
+        (Path("reports") / "decisions.md").write_text(decisions.score_markdown(sc, names), encoding="utf-8")
+
+
+def cmd_check_decisions(cfg, args):
+    """Claude が書いた判断の形式を確かめる。誤りがあれば終了コード1。"""
+    from . import decisions
+    codes, _ = _universe(cfg)
+    ddir = cfg.get("accounts", {}).get("claude", {}).get("decisions_dir", "decisions")
+    path = decisions.path_for(ddir, args.date)
+    if not path.exists():
+        raise SystemExit(f"{path} がありません。")
+    doc, errs = decisions.load(ddir, args.date, codes)
+    if errs:
+        print("形式の誤り:")
+        for e in errs:
+            print(" -", e)
+        raise SystemExit(1)
+    n = {a: sum(1 for it in doc["decisions"] if it["action"] == a) for a in decisions.ACTIONS}
+    print(f"問題ありません（買う {n['buy']}、見送る {n['skip']}、続ける {n['hold']}、売る {n['sell']}）")
 
 
 def cmd_demo(cfg, args):
@@ -112,6 +155,143 @@ def cmd_demo(cfg, args):
     opens, closes = data.make_synthetic(codes, bench)
     universe = [c for c in codes if c != bench]
     _finish(run_backtest(cfg, opens, closes, universe, names, "合成データ（動作確認用）", True), "demo")
+
+
+INDEX_NAMES = {"1306": "TOPIX連動ETF", "1305": "TOPIX連動ETF", "1321": "日経225連動ETF",
+               "^N225": "日経平均（指数そのもの。配当は入っていない。直接は売買できない）"}
+
+
+def cmd_research(cfg, args):
+    from . import research
+    rc = cfg.get("research", {})
+    cache = rc.get("cache_dir", "data_cache_research")
+    codes, names = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    wanted = list(dict.fromkeys([bench] + rc.get("extra", []) + codes))
+    if not args.no_fetch:
+        print(f"{len(wanted)}銘柄の株価を {rc.get('start', cfg['data']['start'])} から取得します…")
+        meta = research.fetch(wanted, rc.get("start", cfg["data"]["start"]), cache)
+        print(f"保存しました: {meta['start']} 〜 {meta['end']}")
+    frames, meta = research.load(cache)
+    res = research.run(frames, meta, cfg, cutoff=settled_cutoff(), diagnose=args.diagnose)
+    if args.diagnose:
+        return
+    path = research.write(res, {**names, **INDEX_NAMES})
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
+def cmd_trigger_study(cfg, args):
+    from . import research, trigger_study
+    rc = cfg.get("research", {})
+    cache = rc.get("cache_dir", "data_cache_research")
+    codes, _ = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    codes = [c for c in codes if c != bench]
+    if not args.no_fetch:
+        start = rc.get("start", cfg["data"]["start"])
+        print(f"{len(codes)}銘柄の株価と出来高を {start} から取得します…")
+        research.fetch(codes, start, cache)
+    frames, meta = research.load(cache)
+    res = trigger_study.run(frames, meta, cfg, codes, rc.get("added", []), cutoff=settled_cutoff())
+    path = trigger_study.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
+def cmd_ai_map(cfg, args):
+    from . import ai_map, research, trigger_study
+    ac = cfg.get("ai_map", {})
+    directory = ac.get("dir", "ai_map")
+    table = ai_map.load_map(directory, ac.get("version", "v1"))
+    events, problems = ai_map.load_events(Path(directory) / "events")
+    print(f"地図：{len(table)} 銘柄。" + "、".join(
+        f"{ch} {int((table[ch] != 0).sum())}" for ch in ai_map.CHANNELS) + f"。出来事の記録：{len(events)} 件。")
+    for line in problems:
+        print("形が正しくない記録：" + line)
+    if not args.score:
+        return
+    cache = ac.get("cache_dir", "data_cache_aimap")
+    if not args.no_fetch:
+        print(f"{len(table)}銘柄の株価を取得します…")
+        research.fetch(list(table.index), ac.get("start", "2026-01-01"), cache)
+    frames, meta = research.load(cache)
+    opens, _, _, _ = trigger_study.wide_frames(frames, settled_cutoff(), cfg["data"].get("max_daily_ratio", 1.6))
+    res = ai_map.run(table, events, problems, opens, meta)
+    path = ai_map.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
+def cmd_factors(cfg, args):
+    from . import factors, research
+    rc, fc = cfg.get("research", {}), cfg.get("factors", {})
+    cache, dcache = rc.get("cache_dir", "data_cache_research"), fc.get("cache_dir", "data_cache_factors")
+    codes, _ = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    added = set(rc.get("added", []))
+    codes = [c for c in codes if c != bench and c not in added]
+    start = rc.get("start", cfg["data"]["start"])
+    if not args.no_fetch:
+        print(f"{len(codes)}銘柄の株価と配当の記録を {start} から取得します…")
+        research.fetch(codes, start, cache)
+        factors.fetch_dividends(codes, start, dcache)
+    frames, meta = research.load(cache)
+    prices, dividends, splits = factors.load_dividends(dcache)
+    if args.diagnose:
+        print(factors.diagnose(frames, prices, dividends, cfg, codes, cutoff=settled_cutoff(), splits=splits))
+        return
+    res = factors.run(frames, prices, dividends, meta, cfg, codes, list(added), cutoff=settled_cutoff(), splits=splits)
+    path = factors.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
+def cmd_tsmom(cfg, args):
+    from . import research, tsmom
+    tc = cfg.get("tsmom", {})
+    cache, assets = tc.get("cache_dir", "data_cache_tsmom"), tc.get("assets", [])
+    if not assets:
+        raise SystemExit("config.toml の [tsmom] assets に、対象の資産がありません。")
+    if not args.no_fetch:
+        print(f"{len(assets)}資産の株価を {tc.get('start', '2007-01-01')} から取得します…")
+        research.fetch([a["code"] for a in assets], tc.get("start", "2007-01-01"), cache)
+    frames, meta = research.load(cache)
+    res = tsmom.run(frames, meta, cfg, assets, cutoff=settled_cutoff())
+    path = tsmom.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
+def cmd_screen(cfg, args):
+    from . import fundamentals, jquants, research, screen
+    sc = cfg.get("screen", {})
+    cache = sc.get("cache_dir", "data_cache_screen")
+    codes, _ = _universe(cfg)
+    bench = cfg["data"]["benchmark"]
+    codes = [c for c in codes if c != bench]
+    if args.limit:                                            # 動作確認用：最初の数銘柄だけ
+        codes = codes[:args.limit]
+    wanted = [bench] + codes
+    if not args.no_fetch:
+        start = sc.get("start", cfg["data"]["start"])
+        print(f"{len(wanted)}銘柄の株価を {start} から取得します…")
+        research.fetch(wanted, start, cache)
+        screen.fetch_prices(wanted, start, cache)
+        print("決算の数字を J-Quants から取得します（無料プランは1分に5回までなので、初回は30分ほどかかります）…", flush=True)
+        info = jquants.fetch_summaries(codes, cache, per_minute=sc.get("requests_per_minute", 5))
+        print(f"取得 {info['fetched']} 銘柄、失敗 {len(info['failed'])} 銘柄")
+    frames, meta = research.load(cache)
+    prices, splits = screen.load_prices(cache)
+    fund = fundamentals.to_frame(jquants.load_summaries(codes, cache))
+    if args.diagnose:                                         # 件数だけを表示する。中身は出さない
+        print("決算の数字の状態:", json.dumps(screen.diagnose(fund, codes), ensure_ascii=False))
+        return
+    res = screen.run(cfg, fund, frames, prices, splits, codes, cutoff=settled_cutoff(),
+                     meta={"fetched_on": meta["fetched_on"]})
+    path = screen.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
 
 
 def main(argv=None):
@@ -123,6 +303,27 @@ def main(argv=None):
     pp = sub.add_parser("paper")
     pp.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに進める")
     sub.add_parser("demo")
+    pr = sub.add_parser("research")
+    pr.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
+    pc = sub.add_parser("check-decisions")
+    pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
+    pt = sub.add_parser("trigger-study")
+    pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    pa = sub.add_parser("ai-map")
+    pa.add_argument("--score", action="store_true", help="株価を取得して採点する")
+    pa.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに採点する")
+    pf = sub.add_parser("factors")
+    pf.add_argument("--no-fetch", action="store_true", help="株価と配当を取り直さずに計算する")
+    pf.add_argument("--diagnose", action="store_true", help="データの状態だけを表示して終わる（成績は計算しない）")
+    pm = sub.add_parser("tsmom")
+    pm.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    ps = sub.add_parser("screen")
+    ps.add_argument("--no-fetch", action="store_true", help="株価と決算の数字を取り直さずに計算する")
+    ps.add_argument("--diagnose", action="store_true", help="取得した決算の数字の件数だけを表示して終わる")
+    ps.add_argument("--limit", type=int, default=0, help="最初のN銘柄だけで動かす（動作確認用）")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
-    {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo}[args.cmd](cfg, args)
+    {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
+     "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions,
+     "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom, "factors": cmd_factors, "ai-map": cmd_ai_map}[args.cmd](cfg, args)

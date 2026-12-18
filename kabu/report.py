@@ -18,6 +18,7 @@ _TEMPLATE = r"""<!doctype html>
   --text-primary: #191919; --text-secondary: #666666;
   --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #8e5bd0; --series-6: #d6336c; --series-7: #5c6b7a;
   --warn-bg: #fff4d6; --warn-ink: #5c4300;
 }
 @media (prefers-color-scheme: dark) {
@@ -27,6 +28,7 @@ _TEMPLATE = r"""<!doctype html>
     --text-primary: #efefef; --text-secondary: #9c9c9c;
     --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #a17be0; --series-6: #e85d8a; --series-7: #8b98a5;
     --warn-bg: #3a2f10; --warn-ink: #f6dc9a;
   }
 }
@@ -36,6 +38,7 @@ _TEMPLATE = r"""<!doctype html>
   --text-primary: #efefef; --text-secondary: #9c9c9c;
   --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #a17be0; --series-6: #e85d8a; --series-7: #8b98a5;
   --warn-bg: #3a2f10; --warn-ink: #f6dc9a;
 }
 * { box-sizing: border-box; }
@@ -156,6 +159,7 @@ li { margin: 2px 0; }
   const align = (hist) => { const a = new Array(dates.length).fill(null); hist.forEach(h => { const i = idx.get(h[0]); if (i != null) a[i] = h[1]; }); return a; };
   const series = R.strategies.map((s, i) => ({ label: s.label, color: 'var(--series-' + (i + 1) + ')', dash: false, v: align(s.history), m: s.metrics, s: s }));
   series.push({ label: R.benchmark.label, color: 'var(--text-secondary)', dash: true, v: align(R.benchmark.history), m: R.benchmark.metrics, s: null });
+  if (R.benchmark_equal) series.push({ label: R.benchmark_equal.label, color: 'var(--series-7)', dash: false, v: align(R.benchmark_equal.history), m: R.benchmark_equal.metrics, s: null });
 
   // ---- 凡例 ----
   series.forEach(se => {
