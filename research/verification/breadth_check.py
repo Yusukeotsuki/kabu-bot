@@ -144,7 +144,7 @@ def main():
     cfg = load_config(ROOT / "config.toml")
     added = set(cfg["research"]["added"])
     bench = cfg["data"]["benchmark"]
-    codes = [c for c in data.load_universe(ROOT / cfg["data"]["universe"])["code"].tolist() if c not in added and c != bench]
+    codes = [c for c in data.load_universe(ROOT / cfg["data"]["universe_file"])["code"].tolist() if c not in added and c != bench]
     cache = ROOT / "data_cache_verify"
     meta = research.fetch(codes, "2000-01-01", cache)
     frames, _ = research.load(cache)
