@@ -7,7 +7,7 @@
   python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
   python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
-  python -m kabu factors     論文にもとづく銘柄選びの候補（配当利回り・低ボラティリティなど9つ）を、過去の株価と配当で確かめる（口座には触れない）
+  python -m kabu factors     論文にもとづく銘柄選びの候補（配当利回りなど9つ）を、過去の株価と配当で確かめる（口座には触れない。--diagnose でデータの状態だけ）
   python -m kabu tsmom       時系列モメンタムを論文の形で、東証のETF（株・債券・金・原油・REIT）で確かめる（口座には触れない）
   python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
 """
