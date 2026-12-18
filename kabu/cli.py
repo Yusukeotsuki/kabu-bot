@@ -7,6 +7,7 @@
   python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
   python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
+  python -m kabu tsmom       時系列モメンタムを論文の形で、東証のETF（株・債券・金・原油・REIT）で確かめる（口座には触れない）
   python -m kabu screen      決算の数字で付けた点数が、その後の値動きと関係があるかを確かめる（口座には触れない）
 """
 
@@ -196,6 +197,22 @@ def cmd_trigger_study(cfg, args):
     print(f"レポート: {path}")
 
 
+def cmd_tsmom(cfg, args):
+    from . import research, tsmom
+    tc = cfg.get("tsmom", {})
+    cache, assets = tc.get("cache_dir", "data_cache_tsmom"), tc.get("assets", [])
+    if not assets:
+        raise SystemExit("config.toml の [tsmom] assets に、対象の資産がありません。")
+    if not args.no_fetch:
+        print(f"{len(assets)}資産の株価を {tc.get('start', '2007-01-01')} から取得します…")
+        research.fetch([a["code"] for a in assets], tc.get("start", "2007-01-01"), cache)
+    frames, meta = research.load(cache)
+    res = tsmom.run(frames, meta, cfg, assets, cutoff=settled_cutoff())
+    path = tsmom.write(res)
+    print(path.read_text(encoding="utf-8"))
+    print(f"レポート: {path}")
+
+
 def cmd_screen(cfg, args):
     from . import fundamentals, jquants, research, screen
     sc = cfg.get("screen", {})
@@ -243,6 +260,8 @@ def main(argv=None):
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
     pt = sub.add_parser("trigger-study")
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    pm = sub.add_parser("tsmom")
+    pm.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     ps = sub.add_parser("screen")
     ps.add_argument("--no-fetch", action="store_true", help="株価と決算の数字を取り直さずに計算する")
     ps.add_argument("--diagnose", action="store_true", help="取得した決算の数字の件数だけを表示して終わる")
@@ -251,4 +270,4 @@ def main(argv=None):
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
      "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions,
-     "trigger-study": cmd_trigger_study}[args.cmd](cfg, args)
+     "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom}[args.cmd](cfg, args)

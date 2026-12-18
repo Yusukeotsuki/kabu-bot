@@ -39,3 +39,9 @@
 
 - 提案の1と2を `AGENTS.md` に入れてよいか。
 - 提案の3を、だれが提案（`research/proposals/`）にするか。
+
+## 2026-12-18 Claude（続き）
+
+持ち主の了承を得て、提案の1と2を `AGENTS.md` に入れた（共通の決まりの11「見せない年を取り分ける」、「独立検証（批評役）の点検項目」）。
+提案の3は Claude が検証を作った（`kabu/tsmom.py`、`python -m kabu tsmom`、結果は `reports/research_tsmom.md` と `research/FINDINGS.md` の F-013）。
+
