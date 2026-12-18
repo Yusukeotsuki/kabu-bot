@@ -54,7 +54,7 @@ jobs:
         env:
           LAB_SCRIPT: ${{ inputs.script }}
           LAB_ARGS: ${{ inputs.args }}
-        run: python -m kabu lab-run "$LAB_SCRIPT" $LAB_ARGS
+        run: python -m kabu lab-run "$LAB_SCRIPT" -- $LAB_ARGS
       - name: 結果をこのブランチに戻す（main では戻さない）
         if: github.ref != 'refs/heads/main'
         run: |

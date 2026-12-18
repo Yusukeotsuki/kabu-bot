@@ -6,6 +6,9 @@ import pytest
 
 from kabu import lab
 
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
 CODES = [f"S{i:02d}" for i in range(20)]
 
 
@@ -103,3 +106,17 @@ def test_only_scripts_under_research_can_be_run(tmp_path):
     for bad in ("evil.py", "research/../evil.py", "research/note.md", "research/lab/missing.py", "/etc/passwd"):
         with pytest.raises(ValueError):
             lab.resolve_script(bad, tmp_path)
+
+
+def test_lab_run_passes_option_like_arguments_through_to_the_script(tmp_path, monkeypatch, capsys):
+    from kabu import cli
+    (tmp_path / "research").mkdir()
+    (tmp_path / "research" / "echo.py").write_text("import sys\nprint('|'.join(sys.argv[1:]))\n")
+    (tmp_path / "data_cache_lab").mkdir()
+    (tmp_path / "data_cache_lab" / "close.csv").write_text("date\n")          # 株価の取得は起きない
+    (tmp_path / "config.toml").write_text((ROOT / "config.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    cli.main(["lab-run", "research/echo.py", "--", "study", "6501", "--asof", "2026-12-18", "--ma", "200"])
+    assert capsys.readouterr().out.strip() == "study|6501|--asof|2026-12-18|--ma|200"
+    cli.main(["lab-run", "research/echo.py"])
+    assert capsys.readouterr().out.strip() == ""

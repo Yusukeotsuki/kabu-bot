@@ -218,7 +218,8 @@ def cmd_lab_run(cfg, args):
     cache = Path(lab.settings(cfg)["cache_dir"])
     if not (cache / "close.csv").exists():
         cmd_lab_data(cfg, argparse.Namespace(refresh=False))
-    sys.argv = [str(path), *args.args]
+    rest = args.args[1:] if args.args[:1] == ["--"] else args.args
+    sys.argv = [str(path), *rest]
     runpy.run_path(str(path), run_name="__main__")
 
 
@@ -337,7 +338,7 @@ def main(argv=None):
     pl.add_argument("--refresh", action="store_true", help="きょう取得済みでも取り直す")
     px = sub.add_parser("lab-run")
     px.add_argument("script", help="research/ の下の .py")
-    px.add_argument("args", nargs="*", help="スクリプトに渡す引数")
+    px.add_argument("args", nargs=argparse.REMAINDER, help="スクリプトに渡す引数（-- のあとに書く。--asof のような指定もそのまま渡る）")
     pa = sub.add_parser("ai-map")
     pa.add_argument("--score", action="store_true", help="株価を取得して採点する")
     pa.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに採点する")
