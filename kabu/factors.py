@@ -293,6 +293,11 @@ def diagnose(frames: dict, prices: pd.DataFrame, dividends: pd.DataFrame, cfg: d
         L.append(f"  {d.date()} 株価あり {int(closes.loc[d].notna().sum())} | " +
                  " ".join(f"{k}:{int(sig[k].loc[d].notna().sum())}" for k in LABELS) +
                  f" | 利回りの中央値 {y.median() * 100:.2f}% 最大 {y.max() * 100:.1f}% 無配 {int((y == 0).sum())}")
+        for code, v in y[y > 0.08].sort_values(ascending=False).items():      # 高すぎる利回りは、記録の誤りかどうかを目で確かめる
+            past = dividends[code].loc[d - pd.Timedelta(days=364):d]
+            past = past[past > 0]
+            L.append(f"    {code} 利回り {v * 100:.1f}% 株価 {prices.loc[d, code]:.0f} 配当 " +
+                     " ".join(f"{k.date()}:{a:g}" for k, a in past.items()))
     return "\n".join(L)
 
 
