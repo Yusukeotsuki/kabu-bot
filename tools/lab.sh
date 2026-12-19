@@ -39,6 +39,12 @@ if gh run watch "$id" --exit-status >/dev/null 2>&1; then
   # スクリプトが画面に出した内容（「分析を動かす」の出力）を表示する
   gh run view "$id" --log 2>/dev/null | awk -F'\t' '$2 == "分析を動かす" { sub(/^[^ ]+ /, "", $3); print $3 }' \
     | sed -e '1,/^##\[endgroup\]/d' || true
+  # チャートの画像があれば、手元の lab_charts/ に取り込む（リポジトリには入れない）
+  # （画像は lab-charts というブランチに毎回上書きで置かれる。この実行のものかどうかを、コミットの題名で確かめる）
+  if git fetch -q origin lab-charts 2>/dev/null && [ "$(git log -1 --format=%s FETCH_HEAD)" = "チャート 実行 $id" ]; then
+    mkdir -p lab_charts && git archive FETCH_HEAD | tar -x -C lab_charts
+    echo "チャートの画像を lab_charts/ に取り込みました："; git ls-tree -r --name-only FETCH_HEAD | sed 's|^|lab_charts/|'
+  fi
   echo "終わりました（実行 $id）。レポートを書くスクリプトなら、結果は research/ の下にあります。"
 else
   echo "失敗しました。出力の最後の部分：" >&2

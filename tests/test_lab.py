@@ -177,3 +177,19 @@ def test_prices_fetched_before_the_close_are_not_reused_after_it(tmp_path, monke
     assert lab.fetch(cfg, tmp_path)["reused"] is False                     # 終値が確定したあとは、取り直す
     assert lab.fetch(cfg, tmp_path)["reused"] is True
     assert len(calls) == 2
+
+
+def test_charts_handoff_accepts_only_real_png(tmp_path):
+    """チャートの受け渡し：日付/コード.png の形の、本物の PNG だけを通す。"""
+    from tools import lab_files
+    src, dst = tmp_path / "in", tmp_path / "out"
+    (src / "2026-12-18").mkdir(parents=True)
+    png = lab_files.PNG_MAGIC + b"x" * 100
+    (src / "2026-12-18" / "6501.png").write_bytes(png)
+    (src / "2026-12-18" / "evil.png").write_bytes(png)                 # 名前がコードでない
+    (src / "2026-12-18" / "7203.png").write_bytes(b"#!/bin/sh\necho")   # 中身が PNG でない
+    (src / "2026-12-18" / "8035.png").write_bytes(lab_files.PNG_MAGIC + b"x" * (lab_files.MAX_CHART_BYTES + 1))
+    (src / "run.sh").write_text("echo")
+    (src / "2026-12-18" / "6723.png").symlink_to(src / "2026-12-18" / "6501.png")
+    assert lab_files.charts(src, dst) == ["2026-12-18/6501.png"]
+    assert [p.relative_to(dst).as_posix() for p in dst.rglob("*") if p.is_file()] == ["2026-12-18/6501.png"]

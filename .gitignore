@@ -12,6 +12,7 @@ data_cache_factors/
 data_cache_aimap/
 data_cache_verify/
 data_cache_lab/
+lab_charts/
 
 # 決算研究のローカル入力、判断と結果
 /work/
