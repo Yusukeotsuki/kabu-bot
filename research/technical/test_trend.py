@@ -57,10 +57,25 @@ class TestLines(unittest.TestCase):
         self.assertFalse(r["support_break_today"])
         self.assertGreater(r["regression"]["slope_pct_per_20d"], 0)
 
-    def test_resistance_follows_the_highs(self):
+    def test_no_falling_resistance_in_a_rising_market(self):
+        """高値が切り上がっているときは、下降の抵抗線は引かない（右上がりの抵抗線は引かない決まり）。"""
         r = trend.analyze(self.p.iloc[-127:], k=5, window=120, tol=1.5)
+        self.assertEqual(r["resistance"]["status"], "none")
+
+    def test_resistance_follows_falling_highs(self):
+        down = pd.Series(zigzag(slope=-0.002), index=self.days)
+        r = trend.analyze(down.iloc[-127:], k=5, window=120, tol=1.5)
         self.assertEqual(r["resistance"]["status"], "intact")
-        self.assertAlmostEqual(r["resistance"]["slope_pct_per_20d"], 100 * np.expm1(20 * 0.002), places=6)
+        self.assertAlmostEqual(r["resistance"]["slope_pct_per_20d"], 100 * np.expm1(20 * -0.002), places=6)
+        self.assertEqual(r["support"]["status"], "none")
+        self.assertEqual(r["direction"], "下降")
+
+    def test_breakout_above_falling_resistance(self):
+        down = pd.Series(zigzag(slope=-0.002), index=self.days)
+        down.iloc[-1] = down.iloc[-1] * 1.12
+        r = trend.analyze(down.iloc[-127:], k=5, window=120, tol=1.5)
+        self.assertTrue(r["resistance_break_today"])
+        self.assertFalse(r["support_break_today"])
 
     def test_break_is_flagged_on_the_day_and_only_once(self):
         p = self.p.copy()

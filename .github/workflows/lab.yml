@@ -4,7 +4,8 @@
 # 権限は2つの仕事に分けてある：
 #   run  … スクリプトを動かす。リポジトリは読むだけ（書き込みの権限も、GitHub の認証情報も持たない）。
 #   save … run が作ったレポートを受け取り、research/ の下の .md と .json だけをコミットする。スクリプトは動かさない。
-# チャートの画像（lab_charts/）は、コミットせずに、実行の添付として渡す（tools/lab.sh が手元の lab_charts/ に取り込む）。
+#   charts … run が作ったチャートの画像（PNG だけ）を、lab-charts というブランチに置く（毎回上書き。履歴を残さない）。
+#            main にもほかのブランチにも書かない。スクリプトは動かさない。tools/lab.sh が手元の lab_charts/ に取り込む。
 # 口座や日々の模擬売買（state/、signals/、decisions/、reports/）には触れない。秘密の値（APIキー）は渡していない。
 name: lab
 on:
@@ -36,6 +37,7 @@ jobs:
       contents: read
     outputs:
       changed: ${{ steps.collect.outputs.changed }}
+      charts: ${{ steps.charts.outputs.count }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -65,8 +67,11 @@ jobs:
           LAB_SCRIPT: ${{ inputs.script }}
           LAB_ARGS: ${{ inputs.args }}
         run: python -m kabu lab-run "$LAB_SCRIPT" -- $LAB_ARGS
-      - name: チャートの画像があれば渡す（リポジトリには入れない。1日で消える）
-        if: hashFiles('lab_charts/**/*.png') != ''
+      - name: チャートの画像を数える
+        id: charts
+        run: echo "count=$(find lab_charts -name '*.png' -type f 2>/dev/null | wc -l | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - name: チャートの画像があれば次の仕事に渡す
+        if: steps.charts.outputs.count != '0'
         uses: actions/upload-artifact@v4
         with:
           name: lab-charts
@@ -107,3 +112,31 @@ jobs:
           git diff --cached --quiet || git commit -m "分析の結果 $(TZ=Asia/Tokyo date '+%F %H:%M')"
           git pull --rebase
           git push
+  charts:
+    needs: run
+    if: needs.run.outputs.charts != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab-charts
+          path: ${{ runner.temp }}/lab-charts
+      - name: PNG の画像だけを、lab-charts ブランチに置く（毎回上書き）
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python tools/lab_files.py charts "$RUNNER_TEMP/lab-charts" "$RUNNER_TEMP/charts-clean"
+          [ -n "$(find "$RUNNER_TEMP/charts-clean" -type f)" ] || { echo "通せる画像がありません"; exit 0; }
+          git config user.name "kabu-bot"
+          git config user.email "kabu-bot@users.noreply.github.com"
+          git checkout -q --orphan lab-charts-new
+          git rm -rfq --cached .
+          git clean -fdxq
+          cp -r "$RUNNER_TEMP/charts-clean/." .
+          git add -A
+          git commit -q -m "チャート 実行 $RUN_ID"
+          git push -f origin HEAD:refs/heads/lab-charts
