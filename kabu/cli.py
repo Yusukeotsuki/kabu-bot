@@ -128,7 +128,8 @@ def cmd_paper(cfg, args):
     if Path(ddir).exists():
         cut = result["period"][1]                             # 終値が確定している最後の日まで
         o, c = opens[opens.index <= cut], closes[closes.index <= cut]
-        sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"], universe=universe)
+        sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"], universe=universe, signals_dir="signals",
+                             gap_limit=cfg.get("accounts", {}).get("claude", {}).get("gap_limit"))
         (Path("reports") / "decisions.md").write_text(decisions.score_markdown(sc, names), encoding="utf-8")
 
 
