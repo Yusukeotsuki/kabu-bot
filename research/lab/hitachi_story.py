@@ -78,6 +78,22 @@ def main():
         f250 = p.iloc[i + 250] / p.iloc[i] - 1 if i + 250 < len(p) else np.nan
         print(f"| {peak.date()} | {low.date()} | {lab.pct(dd, 0)} | {lab.pct(nkd, 0)} | {back.date() if back is not None else 'まだ'} | "
               f"{lab.pct(p.loc[low] / ma200.loc[low] - 1, 0)} | {lab.pct(rel60.loc[low], 0)} | {lab.pct(f60, 0)} | {lab.pct(f250, 0)} |")
+    print("\n## 目立つ底（前後120営業日で最も安く、直前250日の高値から25%以上下）")
+    print("| 底の日 | 底値 | 直前250日の高値から | 同じ期間の日経平均 | 底の前60日の日経平均との差 | 底で200日平均から | 底から20日 | 底から60日 | 底から250日 |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    v = p.to_numpy()
+    for i in range(len(v)):
+        lo, hi = max(0, i - 120), min(len(v), i + 121)
+        if v[i] != v[lo:hi].min() or i < 250:
+            continue
+        j = int(np.argmax(v[i - 250:i])) + i - 250
+        dd = v[i] / v[j] - 1
+        if dd > -0.25:
+            continue
+        d = p.index[i]
+        f = lambda n: lab.pct(v[i + n] / v[i] - 1, 0) if i + n < len(v) else "–"
+        print(f"| {d.date()} | {v[i]:,.0f} | {lab.pct(dd, 0)}（{p.index[j].date()}） | {lab.pct(nk.iloc[i] / nk.iloc[j] - 1, 0)} | "
+              f"{lab.pct(rel60.iloc[i], 0)} | {lab.pct(v[i] / ma200.iloc[i] - 1, 0)} | {f(20)} | {f(60)} | {f(250)} |")
     print("\n## 直近の状態")
     for n in (20, 60, 120, 250):
         print(f"- {n}日の騰落：日立 {lab.pct(p.iloc[-1] / p.iloc[-1 - n] - 1, 1)}、日経平均 {lab.pct(nk.iloc[-1] / nk.iloc[-1 - n] - 1, 1)}")
