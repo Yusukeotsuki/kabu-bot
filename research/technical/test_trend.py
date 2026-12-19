@@ -118,6 +118,28 @@ class TestLines(unittest.TestCase):
             trend.analyze(self.p.iloc[-50:], k=5, window=120, tol=1.5)
 
 
+class TestHistoryFlags(unittest.TestCase):
+    def test_same_answer_as_calling_analyze_every_day(self):
+        """検証用の速い計算が、analyze を毎日呼んだ答えと一致する（合成の値動きで確かめる）。"""
+        rng = np.random.default_rng(7)
+        days = pd.bdate_range("2019-01-01", periods=330)
+        p = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.015, len(days)))), index=days)
+        for k, window, tol in ((3, 60, 1.0), (5, 120, 1.5)):
+            flags = trend.history_flags(p, k, window, tol)
+            need = window + k + 2
+            hits = 0
+            for i in range(need - 1, len(p)):
+                r = trend.analyze(p.iloc[i - need + 1:i + 1], k=k, window=window, tol=tol)
+                self.assertEqual(bool(flags["support_break"].iloc[i]), r["support_break_today"], (k, i))
+                self.assertEqual(bool(flags["resistance_break"].iloc[i]), r["resistance_break_today"], (k, i))
+                self.assertEqual(bool(flags["has_support"].iloc[i]), r["support"]["status"] == "intact", (k, i))
+                near = r["support"]["status"] == "intact" and 0 <= r["support"]["gap_pct"] <= 3.0 + 1e-9
+                self.assertEqual(bool(flags["near_support"].iloc[i]), near, (k, i))
+                hits += r["support_break_today"] + r["resistance_break_today"]
+            self.assertGreater(hits, 3)                              # 印が実際に出ている（空の一致ではない）
+            self.assertFalse(flags.iloc[:need - 1].to_numpy().any())  # 日数が足りない間は、印を出さない
+
+
 class TestQueryAndChart(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

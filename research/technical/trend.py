@@ -164,6 +164,42 @@ def analyze(p: pd.Series, k: int, window: int, tol: float) -> dict:
     return out
 
 
+def history_flags(p: pd.Series, k: int, window: int, tol: float, near: float = 3.0) -> pd.DataFrame:
+    """過去のすべての日について、その日の引け時点の印を出す（検証用。analyze を毎日呼ぶのと同じ答えを、速く出す）。
+
+    - support_break / resistance_break：前の営業日までの値で引いた線を、その日の終値が抜けた
+    - near_support：その日までの値で引いた支持線が有効で、終値が線の上 near% 以内にある
+    - has_support / has_resistance：その日、有効な線がある
+    どの印も、その日より後の値を使っていない。
+    """
+    v = p.to_numpy(dtype=float)
+    n, t = len(v), tol / 100.0
+    cols = ["support_break", "resistance_break", "near_support", "has_support", "has_resistance"]
+    out = pd.DataFrame(False, index=p.index, columns=cols)
+    if n < window + k + 2:
+        return out
+    logv = np.log(v)
+    lows, highs = pivots(logv, k)
+    arr = {c: np.zeros(n, dtype=bool) for c in cols}
+    for end in range(window + k, n):                      # end 日の引け時点の線
+        start = end - window
+        seg = logv[start:end + 1]
+        for side, piv, sign in (("support", lows, 1.0), ("resistance", highs, -1.0)):
+            use = piv[(piv >= start) & (piv <= end - k)] - start
+            ln = fit_line(seg, use, t, side, k)
+            if ln is None or ln["status"] != "intact":
+                continue
+            if end > window + k:                          # 状態の印は、analyze が答えを出せる日から（1日目は、割り込みの判定のためだけに使う）
+                arr[f"has_{side}"][end] = True
+                if side == "support" and 0 <= (logv[end] - ln["value_now"]) <= np.log1p(near / 100.0):
+                    arr["near_support"][end] = True
+            if end + 1 < n and sign * (logv[end + 1] - (ln["value_now"] + ln["slope"])) < -t:
+                arr[f"{side}_break"][end + 1] = True
+    for c in cols:
+        out[c] = arr[c]
+    return out
+
+
 def load_close(cache: Path, code: str, asof, rows: int) -> pd.Series:
     cutoff = pd.Timestamp(asof)
     close = read(cache / "close.csv", cutoff)
@@ -228,7 +264,7 @@ def chart(code: str, asof, cache: Path, out: Path, rows: int = 320) -> Path:
     ax.grid(True, alpha=0.25)
     ax.set_title(f"{code}  close and rule-based trend lines  (as of {p.index[-1].date()}, log scale, triangles = mid-scale swing points)",
                  fontsize=10)
-    ax.legend(fontsize=7, loc="upper left", ncol=2, framealpha=0.85)
+    ax.legend(fontsize=7, loc="best", ncol=2, framealpha=0.85)
     fig.tight_layout()
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
