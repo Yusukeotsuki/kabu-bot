@@ -1,9 +1,18 @@
-"""決算研究005。通期営業利益の誤差と同日の割安度順位を分けて測る。"""
+"""決算研究005。通期営業利益の誤差と同日の割安度順位を分けて測る。
+
+2026-12-19 Claude が op-v2 に改めた（議論005、F-026）。Codex の op-v1 からの変更：
+- 記録を、公開リポジトリの research/earnings/records/ にも置ける（コミットの時刻で、いつ書いたかを確かめる）。
+  そこにはコンセンサスの数字を入れない。
+- 推定株価の入力（close・shares・net_claims・multiple）は任意。利益の予測だけでも記録・採点できる。
+- 比べる相手に、資料を読まなくても作れる機械的な予測 naive（累計の進み具合を前年と同じ割合で伸ばす）を足した。
+- 採点に、向きの的中、誤差の割合の中央値、符号つきの誤差、上振れの見込みと値動きの関係を足した。
+"""
 import argparse
+import hashlib
 import math
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median, stdev
 from urllib.parse import urlsplit
 
 import pandas as pd
@@ -14,8 +23,13 @@ from .common import JST, check_time, clean_prices, digest, encode, local_path, n
 
 HORIZON = 60
 INDEX = "1306"
-REFERENCES = ("company", "consensus", "prior")
-VERSION = "op-v1"
+REFERENCES = ("company", "consensus", "prior")      # 入力する比較先
+COMPARED = (*REFERENCES, "naive")                    # 採点する比較先（naive は入力から計算する）
+VALUATION_KEYS = ("close", "shares", "net_claims", "multiple")
+VERSION = "op-v2"
+MIN_PRICED = 0.9                                     # 両端の価格がある銘柄がこの割合を下回る日は、値動きを採点しない
+COVERAGE_TARGET = 0.8                                # 弱気〜強気は「実績が8割の確率で入るつもりの幅」
+PUBLIC_ROOT = Path("research/earnings/records")      # 公開の置き場（リポジトリにコミットする）
 
 
 def number(v):
@@ -31,13 +45,52 @@ def source(s, cutoff):
     return published
 
 
+def forecast(x):
+    low, base, high = [number(x[k]) for k in ("bear", "base", "bull")]
+    require(0 < low <= base <= high, "営業黒字で弱気 ≤ 標準 ≤ 強気の対象に限定")
+    return low, base, high
+
+
+def has_valuation(x):
+    """推定株価の入力があるか。4つそろっているか、1つもないかのどちらか。"""
+    given = [k for k in VALUATION_KEYS if x.get(k) is not None]
+    require(len(given) in (0, len(VALUATION_KEYS)), "推定株価の入力（close・shares・net_claims・multiple）は、4つそろえるか、すべて省く")
+    return bool(given)
+
+
+def naive(x):
+    """資料を読まなくても作れる通期の予測：今期の累計 × 前期の通期 ÷ 前年同期の累計。作れなければ None。
+
+    ytd（今期の累計の営業利益）、prior_ytd（前年同期の累計）、prior（前期の通期実績）がすべて正のときだけ。式はここで固定する。
+    """
+    vals = [x.get(k) for k in ("ytd", "prior_ytd", "prior")]
+    if any(v is None for v in vals):
+        return None
+    ytd, prior_ytd, prior = [number(v) for v in vals]
+    if min(ytd, prior_ytd, prior) <= 0:
+        return None
+    return ytd * prior / prior_ytd
+
+
+def references(x):
+    """比較先 → 営業利益の予測（なければ None）。"""
+    out = {k: x.get(k) for k in REFERENCES}
+    out["naive"] = naive(x)
+    return out
+
+
+def sample(codes, seed, day, limit):
+    """予測する会社を、結果と関係のない決め方で選ぶ（議論004の決め方）。sha256("v1|種|日付|コード") の小さい順に limit 社。"""
+    key = lambda code: hashlib.sha256(f"v1|{seed}|{day}|{code}".encode()).hexdigest()
+    return sorted(codes, key=key)[:limit]
+
+
 def valuation(x):
     """営業利益と純負債等は百万円、株数は百万株、価格は円。"""
     px, shares, multiple = [number(x[k]) for k in ("close", "shares", "multiple")]
     bridge = number(x["net_claims"])
     require(min(px, shares, multiple) > 0, "株価・株数・倍率は正の値が必要です")
-    low, base, high = [number(x[k]) for k in ("bear", "base", "bull")]
-    require(0 < low <= base <= high, "営業黒字で弱気 ≤ 標準 ≤ 強気の対象に限定")
+    forecast(x)
     result = {"implied_op": (px * shares + bridge) / multiple}
     for k in ("bear", "base", "bull", *REFERENCES):
         if x.get(k) is None:
@@ -50,7 +103,8 @@ def valuation(x):
     return result
 
 
-def record(folder, packet, universe, now):
+def record(folder, packet, universe, now, public=False):
+    """public=True は、公開リポジトリに置く記録。コンセンサスの数字は入れられない。"""
     day = date.fromisoformat(packet["day"])
     require(packet["day"] == day.isoformat(), "日付は YYYY-MM-DD 形式")
     check_time(day, now)
@@ -63,18 +117,25 @@ def record(folder, packet, universe, now):
         end = date.fromisoformat(x["fy_end"])
         require(end.isoformat() == x["fy_end"] and end > now.astimezone(JST).date(),
                 "期末日を YYYY-MM-DD で指定し、期末前に記録してください")
-        require(all(nonempty(x[k]) for k in ("driver", "counter", "multiple_basis")), "根拠と反証が必要です")
+        priced = has_valuation(x)
+        forecast(x)
+        require(all(nonempty(x[k]) for k in ("driver", "counter")) and (not priced or nonempty(x.get("multiple_basis"))),
+                "根拠と反証が必要です")
+        require(not public or x.get("consensus") is None, "公開の置き場には、コンセンサスの数字を入れない（null にする）")
+        for k in ("ytd", "prior_ytd"):
+            if x.get(k) is not None:
+                number(x[k])
         refs = x["sources"]
         require(isinstance(refs, dict), "出典は辞書で指定してください")
-        for key in ("financials", "quote", "multiple", *REFERENCES):
-            if key in REFERENCES and x.get(key) is None:
-                continue
+        needed = ["financials", *(k for k in REFERENCES if x.get(k) is not None), *(("quote", "multiple") if priced else ())]
+        for key in needed:
             require(key in refs, f"{key} の出典が必要です")
         for s in refs.values():
             source(s, now)
-        require(datetime.fromisoformat(refs["quote"]["published_at"]).astimezone(JST).date() == day,
-                "判定日の終値が必要です")
-        values[code] = valuation(x)
+        if priced:
+            require(datetime.fromisoformat(refs["quote"]["published_at"]).astimezone(JST).date() == day,
+                    "判定日の終値が必要です")
+        values[code] = dict(valuation(x) if priced else {}, naive=naive(x))
     for old in folder.glob("*.json"):
         saved = read(old)
         require(saved["universe"] == names, "銘柄集合が異なる場合はフォルダを分けてください")
@@ -113,19 +174,40 @@ def window(op, cl, day, names):
     if len(dates) <= HORIZON:
         return "pending", None
     prices = op.reindex(index=dates[[0, HORIZON]], columns=[INDEX, *names])
-    if prices.isna().any().any():
+    # 指数か、対象の1割超の銘柄で、両端の価格が欠けていれば、その日は採点しない。欠けた銘柄が1割以下なら、その銘柄だけを外す
+    # （op-v2。1社の売買停止や値の異常で、その日の全銘柄が採点できなくなるのを避ける。全銘柄の平均は、価格のある銘柄で取る）
+    if prices[INDEX].isna().any() or prices[names].notna().all().mean() < MIN_PRICED:
         return "missing", None
     return "scored", prices.iloc[1] / prices.iloc[0] * (9990 / 10010)**2 - 1
 
 
-def score(folder, actuals, opens, closes, now):
+def tstat(xs):
+    return mean(xs) / stdev(xs) * math.sqrt(len(xs)) if len(xs) >= 3 and stdev(xs) > 0 else None
+
+
+def binom_p(hits, n):
+    """でたらめ（50%）でも hits 回以上当たる確率（片側）。"""
+    return sum(math.comb(n, k) for k in range(hits, n + 1)) / 2 ** n if n else None
+
+
+def on_time(path, day, committed):
+    """公開の記録が、判定日の翌日9時（日本時間）より前にコミットされたか。committed は、パス → コミットの時刻。"""
+    when = committed(path)
+    if when is None:
+        return "unverified"
+    limit = datetime.combine(date.fromisoformat(day) + timedelta(days=1), time(9), JST)
+    return "ok" if when < limit else "late"
+
+
+def score(folder, actuals, opens, closes, now, committed=None):
+    """committed を渡すと（公開の記録）、コミットの時刻が期限に間に合った記録だけを採点する。"""
     require(opens.index.equals(closes.index) and closes.index.is_unique
             and closes.index.is_monotonic_increasing, "価格日付を確認してください")
     op, cl, _ = clean_prices(opens, closes.loc[:settled_cutoff(now)])
     results = first_results(actuals, now)
-    paired_ranks = {k: [] for k in REFERENCES}
-    days, comparisons, seen = [], {k: [] for k in REFERENCES}, set()
-    versions = set()
+    paired_ranks = {k: [] for k in COMPARED}
+    days, comparisons, seen = [], {k: [] for k in COMPARED}, set()
+    versions, signed, upside_days, group_days = set(), [], [], {"up": [], "down": []}
     for path in sorted(folder.glob("*.json")):
         body = read(path)
         checksum = body.pop("checksum")
@@ -136,6 +218,11 @@ def score(folder, actuals, opens, closes, now):
         check_time(p["day"], recorded)
         versions.add((p["model"], p["protocol"], tuple(names)))
         require(len(versions) == 1, "モデル・条件・銘柄集合が違う場合はフォルダを分けてください")
+        if committed is not None:
+            timing = on_time(path, p["day"], committed)
+            if timing != "ok":                       # 期限に間に合ったと確かめられない記録は、採点に入れない
+                days.append(dict(day=p["day"], status=timing, stocks={}))
+                continue
         status, ret = window(op, cl, pd.Timestamp(p["day"]), names)
         row = dict(day=p["day"], status=status, stocks={})
         days.append(row)
@@ -143,27 +230,46 @@ def score(folder, actuals, opens, closes, now):
             key = code, x["fy_end"]
             require(key not in seen, "同じ銘柄・決算期の予測が重複しています")
             seen.add(key)
-            item = {"valuation": valuation(x), "actual": results.get(key)}
+            refs = references(x)
+            item = {"valuation": valuation(x) if has_valuation(x) else None, "actual": results.get(key), "naive": refs["naive"]}
+            if refs["company"] is not None and refs["company"] > 0:
+                item["upside"] = x["base"] / refs["company"] - 1          # 上振れの見込み：自分の予測 ÷ 会社予想 − 1
             row["stocks"][code] = item
             if key in results:
                 actual = results[key]
                 error = abs(x["base"] - actual)
                 item.update(abs_error=error, covered=x["bear"] <= actual <= x["bull"])
-                for k in REFERENCES:
-                    if x.get(k) is not None:
-                        comparisons[k].append((error, abs(x[k] - actual), abs(actual)))
-            if ret is not None:
+                if actual != 0:
+                    signed.append((x["base"] - actual) / abs(actual))
+                for k in COMPARED:
+                    if refs[k] is not None:
+                        # (自分の誤差, 比較先の誤差, 実績の大きさ, 自分は比較先より上か下か, 実績は比較先より上か下か)
+                        comparisons[k].append((error, abs(refs[k] - actual), abs(actual),
+                                               (x["base"] > refs[k]) - (x["base"] < refs[k]),
+                                               (actual > refs[k]) - (actual < refs[k])))
+            if ret is not None and pd.notna(ret[code]):
                 item.update(net=float(ret[code]), vs_equal=float(ret[code] - ret[names].mean()),
                             vs_index=float(ret[code] - ret[INDEX]))
         if ret is not None:
-            pool = row["stocks"]
             row.update(equal=float(ret[names].mean()), index=float(ret[INDEX]))
+            # 上振れの見込みがプラスの銘柄と、マイナスの銘柄の、その後の値動き（全銘柄の平均との差）。倍率は使わない
+            priced = [v for v in row["stocks"].values() if "vs_equal" in v]
+            groups = {"up": [v["vs_equal"] for v in priced if v.get("upside", 0) > 0],
+                      "down": [v["vs_equal"] for v in priced if v.get("upside", 0) < 0]}
+            for g, vals in groups.items():
+                if vals:
+                    row[f"{g}_vs_equal"] = mean(vals)
+                    group_days[g].append(mean(vals))
+            if groups["up"] and groups["down"]:
+                row["up_minus_down"] = mean(groups["up"]) - mean(groups["down"])
+                upside_days.append(row["up_minus_down"])
+            pool = {k: v for k, v in row["stocks"].items() if v["valuation"] is not None and "net" in v}
             if len(pool) >= 3:
                 gaps = pd.Series({k: v["valuation"]["base"]["gap"] for k, v in pool.items()})
                 gains = ret.loc[gaps.index]
                 if gaps.nunique() > 1 and gains.nunique() > 1:
                     row["rank_ic"] = float(gaps.rank().corr(gains.rank()))
-                for k in REFERENCES:
+                for k in REFERENCES:                 # naive は推定株価に使わない（倍率を当てるのは、入力した比較先だけ）
                     ref = pd.Series({code: v["valuation"][k]["gap"] for code, v in pool.items()
                                      if k in v["valuation"]}, dtype=float)
                     ours, matched = gaps.loc[ref.index], gains.loc[ref.index]
@@ -172,19 +278,40 @@ def score(folder, actuals, opens, closes, now):
                                                      - ref.rank().corr(matched.rank())))
     paired = {}
     for k, pairs in comparisons.items():
-        total = sum(z for _, _, z in pairs)
+        total = sum(z for _, _, z, _, _ in pairs)
+        ratios = [(x / z, y / z) for x, y, z, _, _ in pairs if z]
+        calls = [(m, a) for _, _, _, m, a in pairs if m and a]       # 自分と比較先が同じ、実績と比較先が同じ、は数えない
+        hits = sum(m == a for m, a in calls)
         paired[k] = dict(n=len(pairs), rank_days=len(paired_ranks[k]),
                          mean_rank_lift=mean(paired_ranks[k]) if paired_ranks[k] else None,
-                         model_wape=sum(x for x, _, _ in pairs)/total if total else None,
-                         ref_wape=sum(y for _, y, _ in pairs)/total if total else None,
-                         wins=sum(x < y for x, y, _ in pairs), ties=sum(x == y for x, y, _ in pairs))
+                         model_wape=sum(x for x, _, _, _, _ in pairs)/total if total else None,
+                         ref_wape=sum(y for _, y, _, _, _ in pairs)/total if total else None,
+                         model_median_ape=median(r[0] for r in ratios) if ratios else None,
+                         ref_median_ape=median(r[1] for r in ratios) if ratios else None,
+                         wins=sum(x < y for x, y, _, _, _ in pairs), ties=sum(x == y for x, y, _, _, _ in pairs),
+                         direction_n=len(calls), direction_hits=hits,
+                         direction_rate=hits / len(calls) if calls else None, direction_p=binom_p(hits, len(calls)))
     ic = [r["rank_ic"] for r in days if "rank_ic" in r]
     done = [s for r in days for s in r["stocks"].values() if s["actual"] is not None]
     return dict(n=len(seen), actual_count=len(done), pending_actual=len(seen)-len(done),
-                coverage=mean(s["covered"] for s in done) if done else None,
+                coverage=mean(s["covered"] for s in done) if done else None, coverage_target=COVERAGE_TARGET,
+                bias=mean(signed) if signed else None,
                 paired=paired, rank_days=len(ic), mean_rank_ic=mean(ic) if ic else None,
-                price_days={k: sum(r["status"] == k for r in days) for k in ("pending", "missing", "scored")},
+                upside=dict(days=len(upside_days), mean_up_minus_down=mean(upside_days) if upside_days else None,
+                            t=tstat(upside_days),
+                            up=dict(days=len(group_days["up"]), mean_vs_equal=mean(group_days["up"]) if group_days["up"] else None),
+                            down=dict(days=len(group_days["down"]), mean_vs_equal=mean(group_days["down"]) if group_days["down"] else None)),
+                price_days={k: sum(r["status"] == k for r in days) for k in ("pending", "missing", "scored", "late", "unverified")},
                 days=days)
+
+
+def destination(path):
+    """記録の置き場。手元だけの work/ の下か、公開の research/earnings/records/ の下。戻り値は (場所, 公開かどうか)。"""
+    dest = Path(path).resolve()
+    public = (Path.cwd() / PUBLIC_ROOT).resolve()
+    if public in dest.parents and not (Path.cwd() / PUBLIC_ROOT).is_symlink():
+        return dest, True
+    return local_path(path), False
 
 
 def main():
@@ -194,15 +321,16 @@ def main():
     parser.add_argument("--folder", type=Path, default=Path("work/op-v1"))
     parser.add_argument("--config", default="config.toml")
     args = parser.parse_args()
-    folder = local_path(args.folder)
+    folder, public = destination(args.folder)
     cfg = load_config(args.config)["data"]
     payload = read(args.input)
     if args.action == "record":
         codes = data.load_universe(cfg["universe_file"]).code
-        result = record(folder, payload, codes, datetime.now(JST))
+        result = record(folder, payload, codes, datetime.now(JST), public=public)
     else:
+        from kabu.decisions import committed_at
         o, c, _ = data.load_cache(cfg["cache_dir"])
-        result = score(folder, payload, o, c, datetime.now(JST))
+        result = score(folder, payload, o, c, datetime.now(JST), committed=committed_at if public else None)
     print(encode(result))
 
 

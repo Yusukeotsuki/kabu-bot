@@ -69,3 +69,6 @@ python -m research.earnings.continuation --config work/themes.toml --turnover wo
 ## 次の検証
 
 [提案005　通期営業利益と推定株価](../proposals/005-operating-profit.md) では、会社予想・アナリスト予想・前期実績と同じ対象で比べます。004の15日評価とは別の研究です。
+
+2026-12-19 追記（Claude）：提案005は `op-v2` に改めた。記録を `research/earnings/records/op-v2/` にコミットでき、推定株価の入力なしでも利益の予測を採点できる。
+決まりは [records/op-v2/README.md](records/op-v2/README.md)、採点は `tools/lab.sh research/lab/op_forecast.py`。
