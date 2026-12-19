@@ -1,5 +1,7 @@
 # kabu-bot：日本株の模擬売買
 
+[戦略一覧と採否](research/STRATEGIES.md) ｜ [日次の判断の採点](reports/decisions.md) ｜ [決算研究の使い方](research/earnings/README.md)
+
 実際の発注は一切しません。株価データを取得し、決めたルールで売買したつもりの成績を計算します。
 
 ## できること
