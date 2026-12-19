@@ -150,3 +150,30 @@ def test_only_report_files_under_research_are_passed_between_jobs(tmp_path):
     assert lf.accept(out, dst) == ["research/lab/new.json", "research/lab/new.md"]
     assert sorted(str(p.relative_to(dst)) for p in dst.rglob("*") if p.is_file()) == ["research/lab/new.json", "research/lab/new.md"]
     assert not lf.allowed("research/../state/x.md", out) and not lf.allowed("/etc/passwd.md", out)
+
+
+def test_prices_fetched_before_the_close_are_not_reused_after_it(tmp_path, monkeypatch):
+    import json
+    calls = []
+
+    def fake_fetch(codes, start, cache):
+        calls.append(len(codes))
+        cache = Path(cache)
+        cache.mkdir(parents=True, exist_ok=True)
+        meta = {"provider": "作り物", "fetched_on": lab._today(), "start": start, "end": "2026-12-18", "missing": []}
+        (cache / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+        return meta
+
+    monkeypatch.setattr(lab.research, "fetch", fake_fetch)
+    (tmp_path / "universe.csv").write_text("code,name,theme\n6501,日立製作所,\n", encoding="utf-8")
+    cfg = {"data": {"universe_file": "universe.csv", "benchmark": "1306"}, "lab": {"dividends": False}}
+    morning = pd.Timestamp("2026-12-21 10:00", tz="Asia/Tokyo")
+    evening = pd.Timestamp("2026-12-21 18:00", tz="Asia/Tokyo")
+    assert lab.session(morning) == "open" and lab.session(evening) == "close"
+    monkeypatch.setattr(lab, "session", lambda now=None: "open")
+    assert lab.fetch(cfg, tmp_path)["reused"] is False
+    assert lab.fetch(cfg, tmp_path)["reused"] is True                      # 同じ日の、同じ時間帯なら使い回す
+    monkeypatch.setattr(lab, "session", lambda now=None: "close")
+    assert lab.fetch(cfg, tmp_path)["reused"] is False                     # 終値が確定したあとは、取り直す
+    assert lab.fetch(cfg, tmp_path)["reused"] is True
+    assert len(calls) == 2

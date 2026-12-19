@@ -37,16 +37,27 @@ def _today() -> str:
     return pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d")
 
 
+def session(now=None) -> str:
+    """きょうの終値が確定する前（16時より前）か、あとか。株価を使い回してよいかの判定に使う。"""
+    now = now or pd.Timestamp.now(tz="Asia/Tokyo")
+    return "close" if now.hour >= 16 else "open"
+
+
 # ---- 株価の用意 ----
 
 def fetch(cfg: dict, root: str | Path = ".", refresh: bool = False) -> dict:
-    """株価を取得して置く。その日のうちに取得済みなら、取り直さない（refresh=True で取り直す）。"""
+    """株価を取得して置く。その日のうちに取得済みなら、取り直さない（refresh=True で取り直す）。
+
+    ただし、きょうの終値が確定する前（16時より前）に取ったものは、確定のあとには使わない。
+    朝に取った株価を夕方に使い回すと、その日の終値が入っていないため。
+    """
     s, root = settings(cfg), Path(root)
     cache = root / s["cache_dir"]
     meta_path = cache / "meta.json"
     if not refresh and meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if meta.get("fetched_on") == _today() and (not s["dividends"] or (cache / "dividends.csv").exists()):
+        fresh = meta.get("fetched_on") == _today() and meta.get("session", "open") == session()
+        if fresh and (not s["dividends"] or (cache / "dividends.csv").exists()):
             return {**meta, "reused": True}
     uni = data.load_universe(root / cfg["data"]["universe_file"])
     codes = uni["code"].tolist()
@@ -56,6 +67,8 @@ def fetch(cfg: dict, root: str | Path = ".", refresh: bool = False) -> dict:
     if s["dividends"]:
         from . import factors
         factors.fetch_dividends(codes, s["start"], cache)
+    meta = {**meta, "session": session()}
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     return {**meta, "reused": False}
 
 
