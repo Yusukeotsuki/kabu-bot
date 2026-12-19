@@ -18,6 +18,7 @@
 | トレンド確認つきモメンタム | 相場全体が弱い間は現金で待つモメンタム | Claude | Claude | まだ | 比較口座 | 同上 | 同上 |
 | きっかけに機械的に従う | 値動きや出来高の異常が出て、その日に上がった銘柄を買い、20営業日持つ | 持ち主・Claude | Claude | まだ | 比較口座（物差し）。**過去の検証では、全銘柄を同額で持つ場合に大きく負けた**（F-006） | `kabu/signals.py`、`kabu/accounts.py` | `reports/research_triggers.md` |
 | Claude が選ぶ | きっかけと、その日の開示・ニュースを Claude が調べて決める | 持ち主 | Claude | 過去にさかのぼっては確かめられない（F-009）。毎日の判断をコードが採点する | 比較口座 | `PLAYBOOK.md`、`decisions/` | `reports/decisions.md` |
+| テクニカルの候補から Claude が選ぶ | 全銘柄をテクニカルの条件でふるいにかけた候補（1日8件まで）から、Claude が順位をつけて選ぶ。20営業日持つ | 持ち主 | Claude | 目隠しの再現では条件を満たさず（F-027） | 比較口座（2026-12-21 の判断から。F-028） | `research/replay/screen.py`、`PLAYBOOK.md` の手順11、`decisions_tech/` | `reports/decisions_tech.md` |
 | 勢い（20・40・60営業日） | 仮想通貨で検証したルールを株に当てはめたもの | 持ち主 | Claude | まだ | 過去検証済み、不採用（F-001） | `kabu/timing.py` | `reports/research_timing.md` |
 | 下落時の空売り | 指数が200日平均と20日前の両方より下で空売り | 仮想通貨の研究 | Claude | まだ | 過去検証済み、不採用（F-002） | 同上 | 同上 |
 | 勢い（60・125・250営業日） | 上と同じ形で、日数を長くしたもの | Claude（結果を見たあと） | Claude | まだ | 過去検証済み、保留（F-003）。下落を抑える用途の候補 | 同上 | 同上 |
