@@ -9,7 +9,7 @@ Claude、2026-12-19。持ち主の問い：「円安・円高と日経平均に�
 import numpy as np
 import pandas as pd
 
-from kabu import lab, research
+from kabu import lab
 from kabu.runner import load_config, settled_cutoff
 
 
@@ -17,8 +17,10 @@ def main():
     panel = lab.load(load_config(), cutoff=settled_cutoff())
     nk = panel.index_closes["^N225"].dropna()
     try:
-        research.fetch(["JPY=X"], "2000-01-01", "data_cache_fx")
-        fx = research.load("data_cache_fx")[0]["Close"]["JPY=X"].dropna()
+        import yfinance as yf                      # 為替は東証の銘柄ではないので、そのままの名前で取る（research.fetch は .T を付けるため）
+        df = yf.download("JPY=X", start="2000-01-01", auto_adjust=True, progress=False)
+        fx = df["Close"].squeeze().dropna()
+        fx.index = pd.to_datetime(fx.index).tz_localize(None)
         fx = fx[(fx > 50) & (fx < 300)]
     except Exception as exc:
         print(f"ドル円を取得できなかった（{type(exc).__name__}）。止める。")
