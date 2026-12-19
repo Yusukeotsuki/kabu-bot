@@ -302,3 +302,73 @@ def test_score_compares_buys_and_skips_with_the_benchmark(tmp_path):
     last = closes.index[-2].strftime("%Y-%m-%d")
     (tmp_path / f"{last}.json").write_text(json.dumps(good(last)), encoding="utf-8")
     assert decisions.score(tmp_path, opens, closes, "1306")["summary"]["buy"]["h5"]["n"] == 1
+
+
+# ---- 採点：日ごとのまとめ、寄りまでの飛び、売ったあと、調べなかったきっかけ ----
+
+def _scoring_setup(tmp_path):
+    """4銘柄＋基準。判断の日は 2026-06-10 と 06-11。始値と終値を手で決めて、採点を手計算と照らす。"""
+    import json
+    idx = pd.bdate_range("2026-06-08", periods=40)
+    codes = ["A", "B", "C", "D", "E"] + [f"U{i}" for i in range(10)] + ["1306"]
+    closes = pd.DataFrame(100.0, index=idx, columns=codes)
+    opens = pd.DataFrame(100.0, index=idx, columns=codes)
+    d1 = idx.get_loc(pd.Timestamp("2026-06-10"))
+    opens.iloc[d1 + 1, opens.columns.get_loc("A")] = 108.0           # 寄りで +8% 飛んだ（買えない）
+    closes.iloc[d1 + 5:, closes.columns.get_loc("A")] = 118.8        # 始値 108 から +10%
+    closes.iloc[d1 + 5:, closes.columns.get_loc("B")] = 104.0        # +4%
+    closes.iloc[d1 + 5:, closes.columns.get_loc("C")] = 98.0         # -2%
+    closes.iloc[d1 + 5:, closes.columns.get_loc("D")] = 95.0         # -5%（調べなかったきっかけ）
+    closes.iloc[d1 + 6:, closes.columns.get_loc("E")] = 90.0         # 売ったあと -10%
+    ddir, sdir = tmp_path / "decisions", tmp_path / "signals"
+    ddir.mkdir(), sdir.mkdir()
+    (ddir / "2026-06-10.json").write_text(json.dumps({"date": "2026-06-10", "decisions": [
+        {"code": "A", "action": "buy"}, {"code": "B", "action": "skip"}, {"code": "C", "action": "skip"}]}))
+    (sdir / "2026-06-10.json").write_text(json.dumps({"date": "2026-06-10", "triggers": [{"code": "A"}, {"code": "B"}, {"code": "D"}]}))
+    (ddir / "2026-06-11.json").write_text(json.dumps({"date": "2026-06-11", "technical_table": {"seen": True, "asof": "2026-06-11", "codes": ["B"]},
+                                                      "decisions": [{"code": "B", "action": "skip"}, {"code": "E", "action": "sell"}]}))
+    universe = [c for c in codes if c != "1306"]
+    return ddir, sdir, opens, closes, universe
+
+
+def test_scoring_reports_selection_skill_per_day_and_separates_cash(tmp_path):
+    ddir, sdir, opens, closes, universe = _scoring_setup(tmp_path)
+    sc = decisions.score(ddir, opens, closes, "1306", horizons=(5,), universe=universe, signals_dir=sdir, gap_limit=0.07)
+    day = sc["by_day"][0]
+    assert (day["date"], day["n"], day["k"], day["seen_table"]) == ("2026-06-10", 3, 1, None)
+    v = day["h5"]
+    a = (0.10 + 0.04 - 0.02) / 3
+    assert abs(v["all"] - a) < 1e-12 and abs(v["bought"] - 0.10) < 1e-12
+    assert abs(v["selection"] - (0.10 - a)) < 1e-12                          # 選ぶ力 B − A
+    assert abs(v["selection_part"] - (0.10 - a) / 3) < 1e-12                 # (K/N)(B − A)
+    assert abs(v["cash_part"] - (1 / 3 - 1) * a) < 1e-12                     # (K/N − 1)A
+    assert abs(v["selection_part"] + v["cash_part"] - (0.10 / 3 - a)) < 1e-12  # 2つを足すと、資金全体の差（Σ買ったr/N − A）
+    assert abs(v["buy_minus_skip"] - (0.10 - 0.01)) < 1e-12
+    second = sc["by_day"][1]
+    assert second["n"] == 1 and second["k"] == 0 and second["seen_table"] is True and "selection" not in second["h5"]
+    assert sc["days"]["h5"]["selection"]["days"] == 1 and sc["days"]["h5"]["selection"]["t"] is None
+
+
+def test_scoring_reports_gap_chased_buys_sells_and_unexamined_triggers(tmp_path):
+    ddir, sdir, opens, closes, universe = _scoring_setup(tmp_path)
+    sc = decisions.score(ddir, opens, closes, "1306", horizons=(5,), universe=universe, signals_dir=sdir, gap_limit=0.07)
+    buy = [r for r in sc["rows"] if r["action"] == "buy"][0]
+    assert abs(buy["gap"] - 0.08) < 1e-12 and buy["chased"] is True and sc["extra"]["chased"] == 1
+    assert [r["code"] for r in sc["unexamined"]] == ["D"] and abs(sc["unexamined"][0]["r5"] + 0.05) < 1e-12
+    assert sc["extra"]["unexamined"]["h5"]["done"] == 1 and sc["extra"]["examined"]["h5"]["n"] == 4
+    sell = sc["sells"][0]
+    assert (sell["code"], sell["action"]) == ("E", "sell") and abs(sell["r5"] + 0.10) < 1e-12
+    assert sc["extra"]["sell"]["h5"]["excess_equal"] < 0
+    assert sc["extra"]["by_table"]["seen"]["skip"]["h5"]["n"] == 1 and sc["extra"]["by_table"]["before"]["skip"]["h5"]["n"] == 2
+    assert sc["summary"]["buy"]["n"] == 1 and sc["summary"]["skip"]["n"] == 3   # 売りは、買い・見送りの件数に入れない
+    md = decisions.score_markdown(sc, {})
+    for text in ("日ごとのまとめ（選ぶ力）", "現金で持ったぶん", "寄りまでの飛び", "調べなかった", "テクニカルの状態の表を見た判断"):
+        assert text in md
+
+
+def test_scoring_waits_until_every_candidate_of_the_day_has_a_result(tmp_path):
+    ddir, sdir, opens, closes, universe = _scoring_setup(tmp_path)
+    cut = closes.index[closes.index.get_loc(pd.Timestamp("2026-06-10")) + 3]    # まだ5営業日たっていない
+    sc = decisions.score(ddir, opens[opens.index <= cut], closes[closes.index <= cut], "1306", horizons=(5,), universe=universe)
+    assert all("h5" not in d for d in sc["by_day"]) and sc["days"]["h5"]["selection"]["days"] == 0
+    assert "| 2026-06-10 | 3 | 1 | – | – | – | – | – |" in decisions.score_markdown(sc, {})
