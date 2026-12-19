@@ -39,6 +39,14 @@ if gh run watch "$id" --exit-status >/dev/null 2>&1; then
   # スクリプトが画面に出した内容（「分析を動かす」の出力）を表示する
   gh run view "$id" --log 2>/dev/null | awk -F'\t' '$2 == "分析を動かす" { sub(/^[^ ]+ /, "", $3); print $3 }' \
     | sed -e '1,/^##\[endgroup\]/d' || true
+  # チャートの画像があれば、手元の lab_charts/ に取り込む（リポジトリには入れない）
+  if gh api "repos/{owner}/{repo}/actions/runs/$id/artifacts" --jq '.artifacts[].name' 2>/dev/null | grep -qx lab-charts; then
+    if gh run download "$id" -n lab-charts -D lab_charts >/dev/null 2>&1; then
+      echo "チャートの画像を lab_charts/ に取り込みました："; find lab_charts -name '*.png' -newermt '-10 minutes' | sort
+    else
+      echo "チャートの画像を取り込めませんでした（表の数字は上のとおり使えます）。" >&2
+    fi
+  fi
   echo "終わりました（実行 $id）。レポートを書くスクリプトなら、結果は research/ の下にあります。"
 else
   echo "失敗しました。出力の最後の部分：" >&2

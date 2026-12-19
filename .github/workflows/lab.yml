@@ -4,6 +4,7 @@
 # 権限は2つの仕事に分けてある：
 #   run  … スクリプトを動かす。リポジトリは読むだけ（書き込みの権限も、GitHub の認証情報も持たない）。
 #   save … run が作ったレポートを受け取り、research/ の下の .md と .json だけをコミットする。スクリプトは動かさない。
+# チャートの画像（lab_charts/）は、コミットせずに、実行の添付として渡す（tools/lab.sh が手元の lab_charts/ に取り込む）。
 # 口座や日々の模擬売買（state/、signals/、decisions/、reports/）には触れない。秘密の値（APIキー）は渡していない。
 name: lab
 on:
@@ -43,7 +44,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt -r research/lab/requirements.txt
       - name: きょうの日付と、終値が確定する前かあとか（株価の置き場の名前に使う）
         id: day
         run: |
@@ -64,6 +65,13 @@ jobs:
           LAB_SCRIPT: ${{ inputs.script }}
           LAB_ARGS: ${{ inputs.args }}
         run: python -m kabu lab-run "$LAB_SCRIPT" -- $LAB_ARGS
+      - name: チャートの画像があれば渡す（リポジトリには入れない。1日で消える）
+        if: hashFiles('lab_charts/**/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-charts
+          path: lab_charts
+          retention-days: 1
       - name: 新しくできたレポートを集める（research/ の下の .md と .json だけ）
         id: collect
         run: |
