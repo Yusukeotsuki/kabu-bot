@@ -22,7 +22,8 @@ from .sim import Costs, Risk, Simulator
 from .strategies import Strategy, build_all
 
 # 戦略の順位表ではなく、きっかけで動く口座（kabu/accounts.py）。config.toml の [accounts.名前] で有効にする
-ACCOUNT_LABELS = {"trigger": "きっかけに機械的に従う", "claude": "Claude が選ぶ"}
+ACCOUNT_LABELS = {"trigger": "きっかけに機械的に従う", "claude": "Claude が選ぶ",
+                  "claude_tech": "テクニカルの候補から Claude が選ぶ"}
 
 
 def load_config(path: str | Path = "config.toml") -> dict:
@@ -169,7 +170,7 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
         results.append(_strategy_result(st, sim, names))
         starts.append(sim.state["history"][0][0])
     themes = themes or {}
-    claude_state = None
+    claude_state, tech_state = None, None
     for name, params in (cfg.get("accounts", {}) if volumes is not None else {}).items():
         if name not in ACCOUNT_LABELS:
             raise KeyError(f"未知の口座です: {name}")
@@ -188,8 +189,11 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
                 params.get("decisions_dir", "decisions"), theme_max=params.get("theme_max", 3),
                 gap_limit=params.get("gap_limit", 0.07), stop_loss=params.get("stop_loss", 0.10),
                 weak_market_scale=params.get("weak_market_scale", 0.5),
-                committed=committed or decisions.committed_at)
-            claude_state = sim.state
+                committed=committed or decisions.committed_at, hold_days=params.get("hold_days"))
+            if name == "claude":
+                claude_state = sim.state
+            else:
+                tech_state = sim.state
         path.write_text(json.dumps(sim.state, ensure_ascii=False), encoding="utf-8")
         results.append(_strategy_result(SimpleNamespace(name=name, label=ACCOUNT_LABELS[name]), sim, names))
         starts.append(sim.state["history"][0][0])
@@ -205,7 +209,55 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
     }
     if volumes is not None:
         out["signals"] = signal_doc(cfg, closes, volumes, universe, names, themes, benchmark, claude_state)
+        if "claude_tech" in cfg.get("accounts", {}):
+            out["signals_tech"] = tech_doc(cfg, closes, volumes, universe, names, themes, tech_state)
     return out
+
+
+def _holdings(st: dict, closes: pd.DataFrame, day, names: dict, themes: dict) -> list:
+    out = []
+    for code, p in st["positions"].items():
+        px = closes.loc[day].get(code)
+        px = float(px) if px == px and px is not None else st["last_close"].get(code)
+        out.append({"code": code, "name": names.get(code, ""), "theme": themes.get(code, ""), "shares": p["shares"],
+                    "avg_cost": round(p["avg_cost"], 1), "close": px,
+                    "pnl_pct": round((px / p["avg_cost"] - 1) * 100, 2) if px else None,
+                    "bought_on": st.get("entries", {}).get(code)})
+    return out
+
+
+def tech_doc(cfg: dict, closes: pd.DataFrame, volumes: pd.DataFrame, universe: list[str], names: dict, themes: dict,
+             tech_state: dict | None) -> dict:
+    """テクニカルの条件に当たった候補と、その材料。Claude が夕方に読む（signals_tech/日付.json と .md）。
+
+    ふるいの決まりは research/replay/screen.py（目隠しの再現 tech-v1 と同じ。2026-12-19 に固定）。候補が多い日は、
+    値動きと関係のない決め方（ハッシュの小さい順）で上限まで選ぶ。その日の終値までの値だけを使う。
+    """
+    from research.replay import screen                         # 研究用の部品を、そのまま使う（決まりを2か所に書かないため）
+    params = cfg["accounts"]["claude_tech"]
+    seed = params.get("seed", "kabu-claude-tech-v1")
+    day = closes.index[-1]
+    codes = [c for c in universe if c in closes.columns]
+    hits = screen.fired(closes[codes], volumes.reindex(columns=codes), pd.DatetimeIndex([day]))[day]
+    chosen = screen.pick(hits.keys(), seed, day, params.get("cap", screen.CAP))
+    mkt = screen.market(closes[codes], day, len(hits))
+    upto = closes[codes].loc[:day]
+    feats = {code: screen.features(screen.series(upto, code), volumes[code].loc[:day] if code in volumes else None, mkt, hits[code])
+             for code in chosen}
+    lines = [f"# テクニカルの候補（{day.strftime('%Y-%m-%d')} の引け）", "",
+             "ふるいの決まりは `research/replay/screen.py`。読み方は `research/replay/tech-v1/JUDGE.md` と同じ（ここでは銘柄名を出している）。"
+             "**条件に当たったことは、買う理由ではない。** 過去の株価では、条件に当たった銘柄をそのまま買っても、全銘柄の平均を上回らなかった。", ""]
+    lines += screen.render_day(day.strftime("%Y-%m-%d"), mkt, {f"{code} {names.get(code, '')}": f for code, f in feats.items()})
+    doc = {"date": day.strftime("%Y-%m-%d"), "seed": seed, "fired": len(hits), "min_pool": screen.MIN_POOL,
+           "candidates": [{"code": c, "name": names.get(c, ""), "theme": themes.get(c, ""), "signals": hits[c]} for c in chosen],
+           "materials_md": "\n".join(lines) + "\n",
+           "rules": {"max_positions": cfg["risk"]["max_positions"], **{k: v for k, v in params.items() if k != "seed"}}}
+    if tech_state is not None:
+        st = tech_state
+        doc["account"] = {"equity": st["history"][-1][1] if st["history"] else st["cash"], "cash": round(st["cash"]),
+                          "halted": st["halted"], "holdings": _holdings(st, closes, day, names, themes),
+                          "pending_sells": st["pending_sells"], "log": st.get("log", [])[-15:]}
+    return doc
 
 
 def signal_doc(cfg: dict, closes: pd.DataFrame, volumes: pd.DataFrame, universe: list[str], names: dict,

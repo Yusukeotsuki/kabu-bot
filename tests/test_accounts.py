@@ -391,3 +391,52 @@ def test_scoring_splits_by_trend_view_and_ignores_unknown_values(tmp_path):
     assert decisions.validate(doc, "2026-06-10", universe) == []                           # 見立ての書き方で、判断を無効にしない
     text = decisions.score_markdown(sc, {})
     assert "トレンドの見立てごと" in text and "| 上昇 | " in text
+
+
+# ---- テクニカルの候補から Claude が選ぶ口座（2026-12-19〜） ----
+
+def test_hold_days_sells_without_a_decision(tmp_path):
+    """hold_days を渡した口座は、買ってからその営業日数で、判断がなくても売る。渡さない口座（これまでの口座）は売らない。"""
+    opens, closes, volumes = frames()
+    i = len(closes) - 12
+    day = closes.index[i].strftime("%Y-%m-%d")
+    sim = claude_run(tmp_path, {day: good(day)}, opens, closes, volumes, i - 1, hold_days=5)
+    t = [(x["code"], x["side"], x["date"]) for x in sim.state["trades"]]
+    bought = closes.index[i + 1]
+    assert t == [("A", "buy", bought.strftime("%Y-%m-%d")), ("A", "sell", closes.index[i + 7].strftime("%Y-%m-%d"))]   # 買った日の5営業日あとに決まり、次の営業日に売る
+    assert any("5営業日を持ったので" in x["what"] for x in sim.state["log"])
+    keep = claude_run(tmp_path, {day: good(day)}, opens, closes, volumes, i - 1)
+    assert [x["side"] for x in keep.state["trades"]] == ["buy"]
+
+
+def test_paper_writes_technical_candidates_for_the_new_account(tmp_path):
+    """毎日の実行が、テクニカルの候補と材料を出す。これまでの口座の材料（signals）は変わらない。"""
+    opens, closes, volumes = frames()
+    last = len(closes) - 2
+    opens, closes = jump(opens, closes, "B", last, 1.04)                 # B が、最後から2番目の日に大きく上がる（線や平均を上に抜ける）
+    base_cfg = {**CFG, "paper": {"state_dir": str(tmp_path / "s1")},
+                "accounts": {"trigger": {"hold_days": 20}, "claude": {"decisions_dir": str(tmp_path / "decisions")}}}
+    cfg = {**CFG, "paper": {"state_dir": str(tmp_path / "s2")},
+           "accounts": {**base_cfg["accounts"], "claude_tech": {"decisions_dir": str(tmp_path / "decisions_tech"), "hold_days": 20, "seed": "t"}}}
+    names = {c: f"銘柄{c}" for c in CODES}
+    now = datetime(2026, 12, 10, 18, 0, tzinfo=JST)
+    kw = dict(volumes=volumes, themes=THEMES, committed=lambda p: datetime(2000, 1, 1, tzinfo=JST))
+    before = run_paper(base_cfg, opens, closes, CODES, names, "合成", True, now=now, **kw)
+    after = run_paper(cfg, opens, closes, CODES, names, "合成", True, now=now, **kw)
+    assert "signals_tech" not in before and after["signals"] == before["signals"]
+    assert [s["name"] for s in after["strategies"]] == ["trigger", "claude", "claude_tech"]
+    tech = after["signals_tech"]
+    assert tech["date"] == "2026-12-10" and "B" in [c["code"] for c in tech["candidates"]]
+    b = next(c for c in tech["candidates"] if c["code"] == "B")
+    from research.replay import screen
+    assert b["signals"] and set(b["signals"]) <= set(screen.SIGNALS) and b["name"] == "銘柄B"
+    assert "### B 銘柄B" in tech["materials_md"] and tech["account"]["holdings"] == []
+    assert tech["rules"]["hold_days"] == 20 and "seed" not in tech["rules"]
+
+
+def test_rank_check_for_the_technical_account():
+    doc = {"rank": ["B", "A"], "decisions": [{"code": "A", "action": "skip"}, {"code": "B", "action": "buy"}]}
+    assert decisions.check_rank(doc, ["A", "B"]) == []
+    assert decisions.check_rank({**doc, "rank": ["B"]}, ["A", "B"])                        # 順位が全部そろっていない
+    assert decisions.check_rank({"rank": ["B", "A"], "decisions": [{"code": "B", "action": "buy"}]}, ["A", "B"])   # 判断に出ていない候補がある
+    assert decisions.check_rank({"decisions": []}, []) and decisions.check_rank({"rank": [], "decisions": []}, []) == []

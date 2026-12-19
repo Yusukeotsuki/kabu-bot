@@ -1,0 +1,35 @@
+{
+ "name": "tech-v1",
+ "seed": "kabu-replay-tech-v1-2026-12-19",
+ "start": "2026-07-01",
+ "first_day": "2026-07-01",
+ "last_day": "2026-12-10",
+ "days": 109,
+ "judged_days": 105,
+ "batches": 18,
+ "candidates_judged": 805,
+ "days_by_candidates_after_cap": {
+  "1": 2,
+  "2": 2,
+  "3": 3,
+  "4": 2,
+  "5": 1,
+  "6": 3,
+  "7": 3,
+  "8": 93
+ },
+ "signals": {
+  "R短": 632,
+  "R中": 419,
+  "R長": 226,
+  "MA25↑": 751,
+  "MA75↑": 426,
+  "MA200↑": 296,
+  "高値": 90
+ },
+ "mean_fired_per_day": 17.96330275229358,
+ "universe": 122,
+ "prices_until": "2026-12-18",
+ "fetched_on": "2026-12-19",
+ "mapping_sha256": "a6806399949cf2ebe1dc30cfd396e468280be013688d89e9454b0844b3e83563"
+}

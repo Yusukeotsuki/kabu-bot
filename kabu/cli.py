@@ -118,7 +118,14 @@ def cmd_paper(cfg, args):
     volumes = data.load_volume(cfg["data"]["cache_dir"])
     result = run_paper(cfg, opens, closes, universe, names, label, volumes=volumes, themes=themes)
     sig = result.pop("signals", None)
+    tech = result.pop("signals_tech", None)
     _finish(result, "paper", issues)
+    if tech is not None:                                      # テクニカルの候補（Claude が夕方に読む）
+        Path("signals_tech").mkdir(exist_ok=True)
+        text = tech.pop("materials_md")
+        (Path("signals_tech") / f"{tech['date']}.md").write_text(text, encoding="utf-8")
+        (Path("signals_tech") / f"{tech['date']}.json").write_text(json.dumps(tech, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"テクニカルの候補（{tech['date']}）: 条件に当たった {tech['fired']} 銘柄のうち {len(tech['candidates'])} 件 → signals_tech/{tech['date']}.json")
     if sig is not None:                                       # Claude が夕方に読む材料
         Path("signals").mkdir(exist_ok=True)
         (Path("signals") / f"{sig['date']}.json").write_text(
@@ -131,17 +138,34 @@ def cmd_paper(cfg, args):
         sc = decisions.score(ddir, o, c, cfg["data"]["benchmark"], universe=universe, signals_dir="signals",
                              gap_limit=cfg.get("accounts", {}).get("claude", {}).get("gap_limit"))
         (Path("reports") / "decisions.md").write_text(decisions.score_markdown(sc, names), encoding="utf-8")
+    tdir = cfg.get("accounts", {}).get("claude_tech", {}).get("decisions_dir")
+    if tdir and Path(tdir).exists() and list(Path(tdir).glob("????-??-??.json")):
+        cut = result["period"][1]
+        o, c = opens[opens.index <= cut], closes[closes.index <= cut]
+        sc = decisions.score(tdir, o, c, cfg["data"]["benchmark"], universe=universe,
+                             gap_limit=cfg["accounts"]["claude_tech"].get("gap_limit"))
+        text = decisions.score_markdown(sc, names).replace("# Claude の判断の採点", "# テクニカルの候補から Claude が選ぶ口座の、判断の採点", 1)
+        (Path("reports") / "decisions_tech.md").write_text(text, encoding="utf-8")
 
 
 def cmd_check_decisions(cfg, args):
     """Claude が書いた判断の形式を確かめる。誤りがあれば終了コード1。"""
     from . import decisions
     codes, _ = _universe(cfg)
-    ddir = cfg.get("accounts", {}).get("claude", {}).get("decisions_dir", "decisions")
+    account = getattr(args, "account", "claude") or "claude"
+    ddir = cfg.get("accounts", {}).get(account, {}).get("decisions_dir", "decisions" if account == "claude" else None)
+    if not ddir:
+        raise SystemExit(f"口座 {account} の判断の置き場が、config.toml にありません。")
     path = decisions.path_for(ddir, args.date)
     if not path.exists():
         raise SystemExit(f"{path} がありません。")
     doc, errs = decisions.load(ddir, args.date, codes)
+    if account == "claude_tech" and doc is not None:
+        cand = Path("signals_tech") / f"{args.date}.json"
+        if not cand.exists():
+            errs = errs + [f"{cand} がない（その日の候補を確かめられない）"]
+        else:
+            errs = errs + decisions.check_rank(doc, [c["code"] for c in json.loads(cand.read_text(encoding="utf-8"))["candidates"]])
     if errs:
         print("形式の誤り:")
         for e in errs:
@@ -333,6 +357,8 @@ def main(argv=None):
     pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
     pc = sub.add_parser("check-decisions")
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
+    pc.add_argument("--account", default="claude", choices=["claude", "claude_tech"],
+                    help="どの口座の判断か（claude_tech は、テクニカルの候補の口座。順位と、候補の全部が出ているかも確かめる）")
     pt = sub.add_parser("trigger-study")
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     pl = sub.add_parser("lab-data")

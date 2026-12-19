@@ -64,6 +64,19 @@ def validate(doc, date: str, universe: list[str]) -> list[str]:
     return errs
 
 
+def check_rank(doc: dict, candidates: list[str]) -> list[str]:
+    """テクニカルの候補の口座：その日の候補の全部に順位（rank）があり、候補の全部が判断に出ているか。"""
+    errs = []
+    rank = doc.get("rank")
+    if not isinstance(rank, list) or sorted(str(c) for c in rank) != sorted(candidates):
+        errs.append("rank が、その日の候補の全部を1回ずつ並べたものになっていない")
+    seen = {str(it.get("code")) for it in doc.get("decisions") or [] if isinstance(it, dict)}
+    missing = [c for c in candidates if c not in seen]
+    if missing:
+        errs.append("判断に出ていない候補がある：" + "、".join(missing))
+    return errs
+
+
 def load(decisions_dir: str | Path, date: str, universe: list[str]):
     """戻り値は (判断, 誤りの一覧)。ファイルがなければ (None, [])。"""
     p = path_for(decisions_dir, date)

@@ -18,6 +18,7 @@
 | トレンド確認つきモメンタム | 相場全体が弱い間は現金で待つモメンタム | Claude | Claude | まだ | 比較口座 | 同上 | 同上 |
 | きっかけに機械的に従う | 値動きや出来高の異常が出て、その日に上がった銘柄を買い、20営業日持つ | 持ち主・Claude | Claude | まだ | 比較口座（物差し）。**過去の検証では、全銘柄を同額で持つ場合に大きく負けた**（F-006） | `kabu/signals.py`、`kabu/accounts.py` | `reports/research_triggers.md` |
 | Claude が選ぶ | きっかけと、その日の開示・ニュースを Claude が調べて決める | 持ち主 | Claude | 過去にさかのぼっては確かめられない（F-009）。毎日の判断をコードが採点する | 比較口座 | `PLAYBOOK.md`、`decisions/` | `reports/decisions.md` |
+| テクニカルの候補から Claude が選ぶ | 全銘柄をテクニカルの条件でふるいにかけた候補（1日8件まで）から、Claude が順位をつけて選ぶ。20営業日持つ | 持ち主 | Claude | 目隠しの再現では条件を満たさず（F-027） | 比較口座（2026-12-21 の判断から。F-028） | `research/replay/screen.py`、`PLAYBOOK.md` の手順11、`decisions_tech/` | `reports/decisions_tech.md` |
 | 勢い（20・40・60営業日） | 仮想通貨で検証したルールを株に当てはめたもの | 持ち主 | Claude | まだ | 過去検証済み、不採用（F-001） | `kabu/timing.py` | `reports/research_timing.md` |
 | 下落時の空売り | 指数が200日平均と20日前の両方より下で空売り | 仮想通貨の研究 | Claude | まだ | 過去検証済み、不採用（F-002） | 同上 | 同上 |
 | 勢い（60・125・250営業日） | 上と同じ形で、日数を長くしたもの | Claude（結果を見たあと） | Claude | まだ | 過去検証済み、保留（F-003）。下落を抑える用途の候補 | 同上 | 同上 |
@@ -27,6 +28,7 @@
 | AIの進歩の影響の地図 | AIの大きな発表のたびに、地図で「得をする側・損をする側」とした銘柄が、予想どおりに動いたかを採点する（売買はしない） | 持ち主・Claude | Claude | まだ | 前向きの採点を始めたところ（F-017）。本番 0 件。20件で見直し、30件で判断。出来事は、毎営業日の夕方に Claude が記録する（`PLAYBOOK.md` の手順2） | `ai_map/`、`kabu/ai_map.py` | `reports/ai_map.md` |
 | 市場全体が売られた日（提案003） | 25日平均の97%以下の銘柄が3割に達した日を合図に、Claude が候補を選ぶ。全件買いと比べる | 持ち主・Codex | – | Codex の数字は Claude が再現（19 / 19）。Codex は直近19回と延長の一部を照合（[記録](verification/2026-12-19-breadth-audit.md)）。Codex の実装を長い期間で動かし、131回すべて一致（[記録](verification/2026-12-19-breadth-audit-long.md)） | 過去検証済み、保留（F-019、F-020）。2001年〜2023年では反発を確認できず。日別の選択と現金の分解は日次採点に反映済み、F-023（`research/threads/004`） | `research/verification/breadth_check.py` | `research/verification/2026-12-19-breadth.md` |
 | トレンドライン（割り込み・上抜け・線の近く） | 決まりで引いた支持線・抵抗線を、終値が抜けた日／線の近くにある日に買い、20営業日持つ | 持ち主・Claude（道具は Codex の `technical.py` の作法） | Claude | まだ（Codex に依頼） | 過去検証済み、不採用（F-025）。18通りのうち、前もって決めた条件を満たしたものは0。夕方の判断では、状態の説明としてだけ使う。Claude の見立ては前向きに採点 | `research/technical/trend.py`、`research/verification/trendline_check.py` | `research/verification/2026-12-19-trendline.md` |
+| テクニカルの候補から Claude が選ぶ（目隠しの再現 tech-v1） | 7つのテクニカルの条件に当たった銘柄（1日8件まで）を、銘柄名・日付を隠して Claude が順位づけ | 持ち主・Claude | Claude | 別のセッションの Claude が判断（9セッション） | 検証済み、条件を満たさず（F-027）。上位半分 − 全部 +0.47%（週 t 0.84）。ふるいそのものは全銘柄の平均を −0.51% | `research/replay/` | `research/replay/tech-v1/2026-12-19-結果.md` |
 | 決算の数字の点数 | 成長・会社予想・割安・健全・勢いの順位の平均 | 持ち主・Claude | Claude | まだ | 過去検証済み、保留（F-004）。データが25か月しかない | `kabu/fundamentals.py`、`kabu/screen.py` | `reports/research_screen.md` |
 | 上方修正・好決算後の反応 | 開示翌日・5日待機・押し目とテーマ別の比較 | Codex | Codex | 未確認 | 過去探索、保留。条件変更8通りを含む | [使い方](earnings/README.md) | [旧#7](https://github.com/Yusukeotsuki/kabu-bot/pull/7) |
 | 決算後のAI事前評価 | 次四半期の増益持続・15営業日の対1306超過を別々に採点 | Codex | Codex | 未確認 | 研究用、手動。自動売買・日次判断への反映なし | [提案004](proposals/004-earnings-thesis.md) | F-024 |
