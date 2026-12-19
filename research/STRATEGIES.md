@@ -30,5 +30,6 @@
 | 決算の数字の点数 | 成長・会社予想・割安・健全・勢いの順位の平均 | 持ち主・Claude | Claude | まだ | 過去検証済み、保留（F-004）。データが25か月しかない | `kabu/fundamentals.py`、`kabu/screen.py` | `reports/research_screen.md` |
 | 上方修正・好決算後の反応 | 開示翌日・5日待機・押し目とテーマ別の比較 | Codex | Codex | 未確認 | 過去探索、保留。条件変更8通りを含む | [使い方](earnings/README.md) | [旧#7](https://github.com/Yusukeotsuki/kabu-bot/pull/7) |
 | 決算後のAI事前評価 | 次四半期の増益持続・15営業日の対1306超過を別々に採点 | Codex | Codex | 未確認 | 研究用、手動。自動売買・日次判断への反映なし | [提案004](proposals/004-earnings-thesis.md) | F-024 |
+| 通期営業利益と推定株価 | 会社予想・コンセンサス・前期実績と比較。60営業日の割安度順位を採点 | Codex | Codex | 未確認 | 合成テストのみ、実績なし | [提案005](proposals/005-operating-profit.md) | research/earnings/valuation.py |
 
 物差し（口座ではない）：1306を買って持つ、対象の全銘柄を同額で買って持つ（F-005）。
