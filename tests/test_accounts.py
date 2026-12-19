@@ -372,3 +372,22 @@ def test_scoring_waits_until_every_candidate_of_the_day_has_a_result(tmp_path):
     sc = decisions.score(ddir, opens[opens.index <= cut], closes[closes.index <= cut], "1306", horizons=(5,), universe=universe)
     assert all("h5" not in d for d in sc["by_day"]) and sc["days"]["h5"]["selection"]["days"] == 0
     assert "| 2026-06-10 | 3 | 1 | – | – | – | – | – |" in decisions.score_markdown(sc, {})
+
+
+def test_scoring_splits_by_trend_view_and_ignores_unknown_values(tmp_path):
+    """トレンドの見立て（trend.view）ごとに分ける。決めた4つ以外の値は「書いていない」に入れる（判断そのものは無効にしない）。"""
+    ddir, sdir, opens, closes, universe = _scoring_setup(tmp_path)
+    (ddir / "2026-06-10.json").write_text(json.dumps({"date": "2026-06-10", "decisions": [
+        {"code": "A", "action": "buy", "trend": {"view": "上昇", "basis": "中期の支持線の上"}},
+        {"code": "B", "action": "skip", "trend": {"view": "下降"}},
+        {"code": "C", "action": "skip", "trend": {"view": "強気"}}]}))                     # 決めた値ではない
+    sc = decisions.score(ddir, opens, closes, "1306", horizons=(5,), universe=universe, signals_dir=sdir, gap_limit=0.07)
+    bt = sc["extra"]["by_trend"]
+    assert bt["上昇"]["buy"]["h5"]["n"] == 1 and bt["下降"]["skip"]["h5"]["n"] == 1
+    assert bt["None"]["skip"]["h5"]["n"] == 2                                              # C（決めた値でない）と、翌日の B（書いていない）
+    row = next(r for r in sc["rows"] if r["code"] == "A")
+    assert abs(bt["上昇"]["buy"]["h5"]["excess_equal"] - row["e5"]) < 1e-12
+    doc = {"date": "2026-06-10", "decisions": [{"code": "B", "action": "skip", "reason": "理由", "trend": {"view": "強気"}}]}
+    assert decisions.validate(doc, "2026-06-10", universe) == []                           # 見立ての書き方で、判断を無効にしない
+    text = decisions.score_markdown(sc, {})
+    assert "トレンドの見立てごと" in text and "| 上昇 | " in text

@@ -107,6 +107,7 @@ def on_time(path: str | Path, fill_day: str, committed=committed_at) -> tuple[bo
 
 # ---- 採点：買ったものと見送ったものの、その後の値動き ----
 
+TREND_VIEWS = ("上昇", "下降", "もみ合い", "分からない")   # 判断の各銘柄に書く、トレンドの見立て（任意の項目 trend.view。2026-12-21 の判断から）
 MIN_POOL = 3          # 「選んだ銘柄 − 候補の平均」を出すのに要る、その日の候補の数（買い＋見送り）
 CHECKPOINTS = (30, 60)  # 点検の節目（日数）。ここでは採否を決めない（research/threads/004）
 
@@ -179,7 +180,10 @@ def score(decisions_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, 
             code = str(it.get("code", ""))
             if code not in opens.columns:
                 continue
-            row = {"date": p.stem, "code": code, "action": it["action"], "seen_table": seen}
+            tv = it.get("trend")
+            view = tv.get("view") if isinstance(tv, dict) else None
+            row = {"date": p.stem, "code": code, "action": it["action"], "seen_table": seen,
+                   "trend_view": view if view in TREND_VIEWS else None}
             if entry < len(days):
                 o, c0 = opens.iloc[entry].get(code), closes.iloc[pos[day]].get(code)
                 if all(x is not None and x == x and x > 0 for x in (o, c0)):
@@ -259,6 +263,9 @@ def score(decisions_dir: str | Path, opens: pd.DataFrame, closes: pd.DataFrame, 
              "by_table": {key: {act: {f"h{h}": group([r for r in rows if r["action"] == act and r["seen_table"] is flag], h)
                                       for h in horizons} for act in ("buy", "skip")}
                           for key, flag in (("seen", True), ("not_seen", False), ("before", None))},
+             "by_trend": {str(view): {act: {f"h{h}": group([r for r in rows if r["action"] == act and r["trend_view"] == view], h)
+                                            for h in horizons} for act in ("buy", "skip")}
+                          for view in (*TREND_VIEWS, None)},
              "gap": {act: _mean([r.get("gap") for r in rows if r["action"] == act]) for act in ("buy", "skip")},
              "chased": sum(1 for r in rows if r.get("chased")),
              "decision_days": len(day_info), "days_with_buy": sum(1 for d in by_day if d["k"])}
@@ -330,6 +337,18 @@ def score_markdown(sc: dict, names: dict) -> str:
                 n = g[f"h{sc['horizons'][0]}"]["n"]
                 if n:
                     L.append(f"| {text} | {label[act]} | {n} | " +
+                             " | ".join(f"{pct(g[f'h{h}']['excess_equal'])}（{g[f'h{h}']['done']}）" for h in sc["horizons"]) + " |")
+        L += ["", "## トレンドの見立てごと", "",
+              "2026-12-21 の判断から、調べた銘柄ごとに、トレンドラインの表とチャートを見て、トレンドの見立て（上昇・下降・もみ合い・分からない）を書いている。"
+              "全銘柄との差の平均。過去の株価では、線を抜けたことは、その後の値動きを教えなかった（F-025）。見立てが役に立つかどうかは、ここに件数がたまってから見る。", "",
+              "| 見立て | 判断 | 件数 | " + " | ".join(f"{h}営業日（結果が出た件数）" for h in sc["horizons"]) + " |",
+              "|---|---|---|" + "---|" * len(sc["horizons"])]
+        for view in (*TREND_VIEWS, None):
+            for act in ("buy", "skip"):
+                g = ex.get("by_trend", {}).get(str(view), {}).get(act)
+                first = g[f"h{sc['horizons'][0]}"] if g else None
+                if first and first["n"]:
+                    L.append(f"| {view or '書いていない'} | {label[act]} | {first['n']} | " +
                              " | ".join(f"{pct(g[f'h{h}']['excess_equal'])}（{g[f'h{h}']['done']}）" for h in sc["horizons"]) + " |")
         L.append("")
     L += ["", "## 1件ごと", "",

@@ -18,6 +18,7 @@
 | 論文の候補のうち残りの8つ | 低ボラティリティ、短期リバーサル、モメンタム（12-1）、残差モメンタム、長期リバーサル、52週高値、配当利回りとの組み合わせ2つ | Claude（論文の調査） | Claude | まだ | 過去検証済み、不採用（F-014）。全銘柄を同額で持つ場合を、コスト込みで上回らなかった | 同上 | 同上 |
 | AIの進歩の影響の地図 | AIの大きな発表のたびに、地図で「得をする側・損をする側」とした銘柄が、予想どおりに動いたかを採点する（売買はしない） | 持ち主・Claude | Claude | まだ | 前向きの採点を始めたところ（F-017）。本番 0 件。20件で見直し、30件で判断。出来事は、毎営業日の夕方に Claude が記録する（`PLAYBOOK.md` の手順2） | `ai_map/`、`kabu/ai_map.py` | `reports/ai_map.md` |
 | 市場全体が売られた日（提案003） | 25日平均の97%以下の銘柄が3割に達した日を合図に、Claude が候補を選ぶ。全件買いと比べる | 持ち主・Codex | – | Codex の数字は Claude が再現（19 / 19）。Codex は直近19回と延長の一部を照合（[記録](verification/2026-12-19-breadth-audit.md)）。Codex の実装を長い期間で動かし、131回すべて一致（[記録](verification/2026-12-19-breadth-audit-long.md)） | 過去検証済み、保留（F-019、F-020）。2001年〜2023年では反発を確認できず。測り方だけを、いまの判断の採点に採り入れる案（`research/threads/004`） | `research/verification/breadth_check.py` | `research/verification/2026-12-19-breadth.md` |
+| トレンドライン（割り込み・上抜け・線の近く） | 決まりで引いた支持線・抵抗線を、終値が抜けた日／線の近くにある日に買い、20営業日持つ | 持ち主・Claude（道具は Codex の `technical.py` の作法） | Claude | まだ（Codex に依頼） | 過去検証済み、不採用（F-025）。18通りのうち、前もって決めた条件を満たしたものは0。夕方の判断では、状態の説明としてだけ使う。Claude の見立ては前向きに採点 | `research/technical/trend.py`、`research/verification/trendline_check.py` | `research/verification/2026-12-19-trendline.md` |
 | 決算の数字の点数 | 成長・会社予想・割安・健全・勢いの順位の平均 | 持ち主・Claude | Claude | まだ | 過去検証済み、保留（F-004）。データが25か月しかない | `kabu/fundamentals.py`、`kabu/screen.py` | `reports/research_screen.md` |
 
 物差し（口座ではない）：1306を買って持つ、対象の全銘柄を同額で買って持つ（F-005）。
