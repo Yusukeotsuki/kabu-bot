@@ -7,6 +7,7 @@
   python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
   python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
+  python -m kabu lab-run     research/ の下の分析スクリプトを、実際の株価で動かす（分析の実験室。口座には触れない）
   python -m kabu ai-map      AIの進歩の影響の地図と、出来事の記録を確かめる（--score で採点。口座には触れない）
   python -m kabu factors     論文にもとづく銘柄選びの候補（配当利回りなど9つ）を、過去の株価と配当で確かめる（口座には触れない。--diagnose でデータの状態だけ）
   python -m kabu tsmom       時系列モメンタムを論文の形で、東証のETF（株・債券・金・原油・REIT）で確かめる（口座には触れない）
@@ -199,6 +200,29 @@ def cmd_trigger_study(cfg, args):
     print(f"レポート: {path}")
 
 
+def cmd_lab_data(cfg, args):
+    from . import lab
+    meta = lab.fetch(cfg, refresh=args.refresh)
+    how = "きょう取得済みのものを使います" if meta.get("reused") else "取得しました"
+    print(f"分析用の株価：{how}（{meta['start']}〜{meta['end']}、取得日 {meta['fetched_on']}）。")
+    if meta.get("missing"):
+        print("取得できなかった銘柄：" + "、".join(meta["missing"]))
+
+
+def cmd_lab_run(cfg, args):
+    """research/ の下の分析スクリプトを動かす。株価がなければ先に取得する。"""
+    import runpy
+    import sys
+    from . import lab
+    path = lab.resolve_script(args.script)
+    cache = Path(lab.settings(cfg)["cache_dir"])
+    if not (cache / "close.csv").exists():
+        cmd_lab_data(cfg, argparse.Namespace(refresh=False))
+    rest = args.args[1:] if args.args[:1] == ["--"] else args.args
+    sys.argv = [str(path), *rest]
+    runpy.run_path(str(path), run_name="__main__")
+
+
 def cmd_ai_map(cfg, args):
     from . import ai_map, research, trigger_study
     ac = cfg.get("ai_map", {})
@@ -310,6 +334,11 @@ def main(argv=None):
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
     pt = sub.add_parser("trigger-study")
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
+    pl = sub.add_parser("lab-data")
+    pl.add_argument("--refresh", action="store_true", help="きょう取得済みでも取り直す")
+    px = sub.add_parser("lab-run")
+    px.add_argument("script", help="research/ の下の .py")
+    px.add_argument("args", nargs=argparse.REMAINDER, help="スクリプトに渡す引数（-- のあとに書く。--asof のような指定もそのまま渡る）")
     pa = sub.add_parser("ai-map")
     pa.add_argument("--score", action="store_true", help="株価を取得して採点する")
     pa.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに採点する")
@@ -326,4 +355,5 @@ def main(argv=None):
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
      "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions,
-     "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom, "factors": cmd_factors, "ai-map": cmd_ai_map}[args.cmd](cfg, args)
+     "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom, "factors": cmd_factors, "ai-map": cmd_ai_map,
+     "lab-data": cmd_lab_data, "lab-run": cmd_lab_run}[args.cmd](cfg, args)
