@@ -88,13 +88,23 @@ def advance_trigger(sim: Simulator, dates, opens: pd.DataFrame, closes: pd.DataF
 def advance_claude(sim: Simulator, dates, opens: pd.DataFrame, closes: pd.DataFrame, volumes: pd.DataFrame | None,
                    universe: list[str], themes: dict, bench: str, decisions_dir: str | Path, *,
                    theme_max: int = 3, gap_limit: float = 0.07, stop_loss: float = 0.10,
-                   weak_market_scale: float = 0.5, committed=decisions.committed_at) -> None:
+                   weak_market_scale: float = 0.5, committed=decisions.committed_at,
+                   hold_days: int | None = None) -> None:
+    """hold_days を渡すと、買ってからその営業日数を持った銘柄を、判断がなくても売る（テクニカルの候補の口座で使う）。"""
     s = sim.state
     entries, theses = s.setdefault("entries", {}), s.setdefault("theses", {})
+    pos = {d: i for i, d in enumerate(closes.index)}
     for day in dates:
         ds = day.strftime("%Y-%m-%d")
         prev = s["last_date"]
         waiting = {}
+        if hold_days and prev is not None and not sim.halted and pd.Timestamp(prev) in pos:
+            for code in list(s["positions"]):
+                bought = entries.get(code)
+                if bought and pd.Timestamp(bought) in pos and pos[pd.Timestamp(prev)] - pos[pd.Timestamp(bought)] >= hold_days \
+                        and code not in s["pending_sells"]:
+                    s["pending_sells"].append(code)
+                    _log(sim, ds, code, f"買ってから{hold_days}営業日を持ったので、決まりどおり売る")
         if prev is not None and not sim.halted:
             doc, errs = decisions.load(decisions_dir, prev, universe)
             if errs:
