@@ -59,6 +59,21 @@ tools/lab.sh research/technical/technical.py -- study 6501 --asof 2026-12-18 --c
   指数との比較が要るときは、`kabu/lab.py` の `lab.load`（異常値を除いた表）と `lab.event_study`（同じ日の全銘柄の平均と比べる）を使う。
 - 道具が返すのは、いまの状態と、その銘柄だけの過去の事例。過去の検証では、値動きや移動平均だけで買っても全銘柄の平均を上回らなかった（F-001、F-006、F-020）。調べる材料であって、買う理由ではない。
 
+## トレンドラインとチャートの画像（2026-12-19〜）
+
+`research/technical/trend.py`（Claude。Codex の道具と同じ作法）が、トレンドラインを決まりで引く。`ta.py` の2つ目の表に出る。
+
+```
+tools/lab.sh research/lab/ta.py -- latest 6501 6723 --charts              # 表と、チャートの画像
+tools/lab.sh research/lab/ta.py -- latest 6501 --scale 8,180,1.5          # 決まりの3つのほかに、自分で決めた長さの線も出す（3つまで）
+tools/lab.sh research/technical/trend.py -- lines 6501 --asof 2026-12-18 --cache data_cache_lab    # 部品をそのまま呼ぶ
+```
+
+- 画像は、リポジトリの本体には入れない。実験室が `lab-charts` というブランチに**毎回上書き**で置き（履歴を残さない）、`tools/lab.sh` が手元の `lab_charts/日付/コード.png` に取り込む。
+  画像を置く仕事（`charts`）は、スクリプトを動かさず、名前が `日付/コード.png` で中身が PNG のファイルだけを通す（`tools/lab_files.py`）。main にもほかのブランチにも書かない。
+- 画像を見るのは、線が値動きに合っているかを目で確かめるため。数字（表）が主で、画像は確認用。
+- 過去の株価での確認は `research/verification/2026-12-19-trendline.md`（F-025）。**線は、その後の値動きを教えなかった。** いまの状態を言葉にする材料として使う。
+
 ## 決まり
 
 - **結果を見る前に、問いと決まりを書いてコミットする。** 見たあとで足した確認は、「結果を見たあとに足した」と書く。
