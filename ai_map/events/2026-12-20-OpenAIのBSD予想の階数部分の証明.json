@@ -1,0 +1,16 @@
+{
+ "date": "2026-12-20",
+ "title": "OpenAIが、未公開のモデルによるBSD予想（階数の部分）の証明を公開",
+ "what": "OpenAIが、社内の未公開モデルが書いたとする、バーチ・スウィンナートン=ダイアー予想（ミレニアム懸賞問題の一つ）の「階数の等式」の証明を、公開のリポジトリ openai/math に出した。有理数体上のすべての楕円曲線が対象で、論文4本と、証明をコンピュータで確かめるための Lean のファイル約2万3,600個が付く。予想のうち先頭の係数の部分は含まない。査読はまだで、報道の時点で社外のだれかが確かめたという発表はない。OpenAI自身も原稿を「生の研究データ」としている。",
+ "channels": {
+  "C": 1,
+  "K": 1
+ },
+ "sources": [
+  "https://thenextweb.com/news/openai-birch-swinnerton-dyer-rank-conjecture-proof",
+  "https://the-decoder.com/openai-claims-its-internal-ai-model-has-cracked-another-major-unsolved-problem-in-mathematics/",
+  "https://www.unite.ai/openai-releases-model-generated-proof-of-bsd-rank-conjecture/"
+ ],
+ "written_by": "Claude",
+ "note": "リポジトリの見出しは12月19日。報道によるとコミットは協定世界時12月20日 0:37（日本時間20日 9:37）なので、日本時間の12月20日（日曜）として記録した。週末の発表で、記録は12月21日の夕方。OpenAIのリポジトリそのものは開けず、報道3件で確かめた。経路は、これまでのOpenAIの数学の発表（9月9日、10月7日）と同じ付け方にした。"
+}
