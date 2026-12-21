@@ -1,0 +1,57 @@
+{
+ "date": "2026-12-21",
+ "market": {
+  "weak": false,
+  "close": 411.1000061035156,
+  "avg200": 408.9807899475098,
+  "ret5": 0.024165451804996074,
+  "ret20": 0.06447434777173489,
+  "ret60": -0.035655599635707635
+ },
+ "triggers": [
+  {
+   "code": "7013",
+   "name": "IHI",
+   "theme": "",
+   "kinds": [
+    "値動き"
+   ],
+   "ret_pct": 11.41,
+   "z": 4.1,
+   "volume_mult": 1.5,
+   "turnover_oku": 289.5,
+   "liquid": true,
+   "close": 2684.5
+  },
+  {
+   "code": "2413",
+   "name": "エムスリー",
+   "theme": "",
+   "kinds": [
+    "値動き"
+   ],
+   "ret_pct": -7.66,
+   "z": -3.8,
+   "volume_mult": 2.2,
+   "turnover_oku": 50.0,
+   "liquid": true,
+   "close": 1616.0
+  }
+ ],
+ "rules": {
+  "max_positions": 5,
+  "decisions_dir": "decisions",
+  "theme_max": 3,
+  "gap_limit": 0.07,
+  "stop_loss": 0.1,
+  "weak_market_scale": 0.5
+ },
+ "claude_account": {
+  "equity": 3000000.0,
+  "cash": 3000000,
+  "halted": false,
+  "holdings": [],
+  "pending_sells": [],
+  "log": []
+ }
+}
