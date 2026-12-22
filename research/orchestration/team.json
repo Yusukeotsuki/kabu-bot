@@ -1,0 +1,39 @@
+{
+  "active": "claude_build",
+  "families": {
+    "chatgpt": "openai",
+    "claude": "anthropic",
+    "codex": "openai"
+  },
+  "profiles": {
+    "claude_build": {
+      "leader": "chatgpt",
+      "researcher": "claude",
+      "engineer": "claude",
+      "analyst": "claude",
+      "critic": "chatgpt"
+    },
+    "chatgpt_build": {
+      "leader": "claude",
+      "researcher": "chatgpt",
+      "engineer": "chatgpt",
+      "analyst": "chatgpt",
+      "critic": "claude"
+    },
+    "chatgpt_only": {
+      "leader": "chatgpt",
+      "researcher": "chatgpt",
+      "engineer": "chatgpt",
+      "analyst": "chatgpt",
+      "critic": "human"
+    },
+    "claude_only": {
+      "leader": "claude",
+      "researcher": "claude",
+      "engineer": "claude",
+      "analyst": "claude",
+      "critic": "human"
+    }
+  },
+  "overrides": {}
+}
