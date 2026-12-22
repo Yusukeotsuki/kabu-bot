@@ -12,6 +12,8 @@ import csv
 import io
 import re
 import time
+import unicodedata
+from collections import Counter
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -26,6 +28,7 @@ PAGES = {"ファナック": "https://www.fanuc.co.jp/ja/ir/announce/", "東京�
          "安川電機": "https://www.yaskawa.co.jp/ir", "ナブテスコ": "https://www.nabtesco.com/ir/"}
 robots: dict = {}
 last = 0.0
+seen: Counter = Counter()
 
 
 def get(url):
@@ -53,9 +56,21 @@ def get(url):
         return type(e).__name__, None
 
 
-def pdf_text(body, pages=3):
+def pdf_text(body, pages=6):
+    """だれでもパスワードなしで開ける PDF だけを読む。文字の取り出しを禁じる設定なら、取り出さない。"""
     from pypdf import PdfReader
-    return "".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(body)).pages[:pages])
+    from pypdf.constants import UserAccessPermissions as Allow
+    r = PdfReader(io.BytesIO(body))
+    if r.is_encrypted:
+        seen["暗号化"] += 1
+        if not r.decrypt(""):
+            raise PermissionError("パスワードが要る")
+        if not (r.user_access_permissions or Allow(0)) & Allow.EXTRACT:
+            seen["取り出し禁止"] += 1
+            raise PermissionError("文字の取り出しが禁止")
+    text = unicodedata.normalize("NFKC", "".join((p.extract_text() or "") for p in r.pages[:pages]))
+    seen["文字数が少ない"] += len(text) < 500
+    return text
 
 
 def main():
@@ -94,10 +109,14 @@ def main():
                 text = ""
                 if x is not None:
                     try:
-                        text = re.sub(r"\s+", "", pdf_text(x.content))
+                        x_raw = pdf_text(x.content)
+                        text = re.sub(r"\s+", "", x_raw)
                     except Exception as e:
-                        s += f"、読めない（{type(e).__name__}）"
+                        s += f"、読めない（{e if isinstance(e, PermissionError) else type(e).__name__}）"
                 reached += bool(text)
+                if text and not any(f"{int(row[k]):,}" in text for k in keys):      # 見つからない理由を知るための手がかり（中身は出さない）
+                    print(f"<!-- {row['code']} {row['march']} {keys}：{len(text)}字、数字 {len(re.findall('[0-9]', text))}個、営業利益の語 {'営業利益' in text}、"
+                          f"空白を除かない形 {[f'{int(row[k]):,}' in x_raw for k in keys]} -->")
                 cells.append(s if text or x is None else s + "、文字なし")
                 for k in keys:
                     ok = f"{int(row[k]):,}" in text if text else None
@@ -105,6 +124,7 @@ def main():
                     hit += ok is True
                     cells.append("一致" if ok else "–" if ok is None else "**見つからない**")
             print(f"| {row['code']} | {row['march']} | {' | '.join(cells)} |")
+    print(f"\nPDF の状態：{dict(seen)}")
     print(f"\n文字を取り出せた PDF：{reached}。照合できた数字 {total} のうち、短信にそのまま載っていたもの {hit}。")
 
 
