@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-22",
+ "title": "米下院が、AI向け半導体と製造装置の輸出規制の法案を331対0で可決し、法案は大統領に送られた",
+ "what": "米下院が現地時間12月21日（月曜）の午後、上院が20日に全会一致で可決していたAI向け半導体の輸出規制の法案（Export Controls Modernization Act）を、331対0で可決した。上院と同じ法案なので上院には戻らず、大統領の署名に回る。中身は、AI Overwatch Act、Chip Security Act、MATCH Act の3つをまとめたもの：最も高性能なAI半導体の中国などへの輸出の禁止、それより古い半導体を輸出する前の議会への通知（15日前）、輸出した半導体の追跡、同盟国にも先端の製造装置（ASMLの液浸DUV装置を含む）の販売と保守の制限を求めること。ロイターは、オランダの ASML と日本の製造装置の会社に影響するとしている。ホワイトハウスは、大統領が署名するかどうかをすぐには答えなかった（記録の時点で、署名はまだ）。",
+ "channels": {
+  "C": -1
+ },
+ "sources": [
+  "https://abcnews.com/Politics/house-vote-senate-passed-chip-export-control-package/story?id=139093252",
+  "https://www.cp24.com/news/world/2026/12/21/us-senate-house-approve-chips-export-control-legislation-send-bill-to-trump/",
+  "https://gizmodo.com/chip-export-control-bill-goes-to-trumps-desk-after-331-to-zero-vote-in-house-2000855095"
+ ],
+ "written_by": "Claude",
+ "note": "12月20日の上院の可決（別のファイルに記録ずみ）の続きで、下院の可決と大統領への送付という新しい段階なので、別の出来事として記録した。採決の正確な時刻は報道になく、ABC は「月曜の午後」（米国東部）としている。日本時間では12月22日の未明から朝に当たるので、12月22日として記録した。ABC の記事の表示は21日 17:26（時間帯の表示なし）、ロイター（CP24 の掲載）の更新は米国東部21日 17:49。法案の番号（S.6088）は記事の本文にはなく、Gizmodo の記事のリンク先から分かるだけ。向きを -1 にしたのは、12月20日の記録と同じく、半導体と製造装置を売れる先を狭める規制だから。まだ法律にはなっていない（大統領の署名が要る）。"
+}

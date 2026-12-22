@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-22",
+ "title": "Anthropicが、Claude Opus 5.6 と Claude Sonnet 5.6 を一般に公開",
+ "what": "Anthropicが米国時間12月21日、新しいモデル Claude Opus 5.6 と Claude Sonnet 5.6 を公開した。有料プランの全部とAPI、主要なクラウドで使え、Sonnet 5.6 は無料プランの既定のモデルになる。値段は前の 5.5 と同じ（100万トークンあたり、Opus は入力4ドル・出力20ドル、Sonnet は入力2ドル・出力10ドル）。Anthropicは、Opus 5.6 がプログラミングなどの11の指標のうち10で GPT-6.3 Astra と Gemini 4 Neon を上回るとしている（会社の主張。AutomationBench 1.5 は Gemini 4 Neon が上）。Sonnet 5.6 は、540ページの文書の監査で、仕込んだ誤りの94%を見つけたとしている（5.5 は65%）。一方で、生物学の悪用の危険を理由に Opus 5.6 の一般公開を遅らせていたこと、生物学・サイバーセキュリティ・暗号・AIの研究の一部の依頼は古いモデルに回すこと、大規模な言語モデルの事前学習の研究を止める仕組みを入れたことも、あわせて公表した。",
+ "channels": {
+  "K": 1
+ },
+ "sources": [
+  "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+  "https://finance.yahoo.com/technology/article/anthropic-launches-claude-opus-56-and-sonnet-56-on-the-same-day-openai-debuts-new-model-214847850.html",
+  "https://gigazine.net/news/20261222-anthropic-claude-opus-sonnet-5-6/"
+ ],
+ "written_by": "Claude",
+ "note": "Anthropicのページの日付は米国の12月21日で、時刻は書かれていない。Yahoo Finance の記事（米国太平洋時間21日 13:48＝日本時間22日 6:48）は「OpenAIの発表の数時間後」としていて、OpenAIの発表は日本時間22日 0:39 なので、日本時間の12月22日として記録した。性能の比較は会社の主張で、社外の試験（英国のAIセキュリティ研究所、METR など）の中身は確かめていない。値段の数字は、Anthropicのページの後半（読み取りが要約になった部分）と GIGAZINE の記事で一致している。同じ日に、Anthropicは自社の次の事前学習を少なくとも6週間遅らせる方針も公表したが、ここには別の出来事としては記録していない（1日に3件まで）。経路は、12月18日の Mistral のモデルの公開と同じ付け方にした。書いているのは Anthropic のモデル（Claude）自身であることを、念のため書いておく。"
+}
