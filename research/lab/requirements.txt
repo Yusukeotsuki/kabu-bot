@@ -1,2 +1,5 @@
 # 分析の実験室だけで使う部品（チャートの画像）。毎日の模擬売買には入れない。
 matplotlib>=3.8
+pypdf
+openpyxl
+xlrd

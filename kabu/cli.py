@@ -341,6 +341,15 @@ def cmd_screen(cfg, args):
     path = screen.write(res)
     print(path.read_text(encoding="utf-8"))
     print(f"レポート: {path}")
+    # 提案009：会社予想からの上振れの見込みと、その後の株価。もとからの銘柄だけ。まとめた数字だけを表示する
+    from research.earnings import guidance_link
+    added = set(cfg.get("research", {}).get("added", []))
+    base = [c for c in codes if c not in added and c in frames["Open"].columns]
+    cut = settled_cutoff()
+    opens = frames["Open"].where(frames["Open"] > 0)
+    link = guidance_link.run(fund, opens[opens.index <= cut] if cut is not None else opens, base,
+                             (cfg["costs"]["commission_bps"] + cfg["costs"]["slippage_bps"]) / 10_000)
+    print("=====提案009ここから=====\n" + guidance_link.to_markdown(link) + "=====提案009ここまで=====")
 
 
 def main(argv=None):
