@@ -61,3 +61,7 @@ python -m unittest discover -s research/orchestration -t .
 ```
 
 GitHub応答はテストで模擬する。実アプリ間の自動起動と権限は別途、最初の非下書き研究PRで確認する。
+
+## 役割ごとの実績とClaudeへの引き継ぎ
+
+初回は [Claudeへの引き継ぎ](handoff.md) の手順で、比較前に独立した回答を確定する。[評価手順](evaluation.md) では同一課題・同一条件で役割ごとの結果を記録し、次の案件での担当候補を表示する。自動で設定を書き換えない。
