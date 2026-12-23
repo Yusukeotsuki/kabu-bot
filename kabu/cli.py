@@ -61,6 +61,9 @@ def cmd_fetch(cfg, args):
             "missing": missing}
     data.save_cache(cfg["data"]["cache_dir"], opens, closes, meta)
     data.save_volume(cfg["data"]["cache_dir"], volumes)
+    if "claude_rebound" in cfg.get("accounts", {}):            # 急落の原因を分けるのに使う指数
+        from . import rebound
+        data.fetch_index(rebound.INDEX, cfg["data"]["start"], cfg["data"]["cache_dir"])
     print(f"保存しました: {meta['start']} 〜 {meta['end']}（{closes.shape[1]}銘柄）")
     if missing:
         print(f"取得できなかった銘柄: {', '.join(missing)}（universe.csv の見直し候補）")
@@ -116,9 +119,11 @@ def cmd_paper(cfg, args):
     uni = data.load_universe(cfg["data"]["universe_file"])
     themes = {c: t for c, t in zip(uni["code"], uni["theme"]) if t}
     volumes = data.load_volume(cfg["data"]["cache_dir"])
-    result = run_paper(cfg, opens, closes, universe, names, label, volumes=volumes, themes=themes)
+    result = run_paper(cfg, opens, closes, universe, names, label, volumes=volumes, themes=themes,
+                       index=data.load_index(cfg["data"]["cache_dir"]))
     sig = result.pop("signals", None)
     tech = result.pop("signals_tech", None)
+    reb, reb_md = result.pop("signals_rebound", None), result.pop("rebound_score_md", None)
     _finish(result, "paper", issues)
     if tech is not None:                                      # テクニカルの候補（Claude が夕方に読む）
         Path("signals_tech").mkdir(exist_ok=True)
@@ -126,6 +131,13 @@ def cmd_paper(cfg, args):
         (Path("signals_tech") / f"{tech['date']}.md").write_text(text, encoding="utf-8")
         (Path("signals_tech") / f"{tech['date']}.json").write_text(json.dumps(tech, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"テクニカルの候補（{tech['date']}）: 条件に当たった {tech['fired']} 銘柄のうち {len(tech['candidates'])} 件 → signals_tech/{tech['date']}.json")
+    if reb is not None:                                       # 急落の候補（Claude が夕方に読む）
+        rdir = Path(cfg["accounts"]["claude_rebound"].get("signals_dir", "signals_rebound"))
+        rdir.mkdir(exist_ok=True)
+        (rdir / f"{reb['date']}.json").write_text(json.dumps(reb, ensure_ascii=False, indent=1), encoding="utf-8")
+        (Path("reports") / "decisions_rebound.md").write_text(reb_md, encoding="utf-8")
+        n = sum(c["cause"] == "ext" for c in reb["candidates"])
+        print(f"急落（{reb['date']}）: " + (reb["note"] or f"外の原因 {n} 件、そのほか {len(reb['candidates']) - n} 件") + f" → {rdir}/{reb['date']}.json")
     if sig is not None:                                       # Claude が夕方に読む材料
         Path("signals").mkdir(exist_ok=True)
         (Path("signals") / f"{sig['date']}.json").write_text(
@@ -166,6 +178,14 @@ def cmd_check_decisions(cfg, args):
             errs = errs + [f"{cand} がない（その日の候補を確かめられない）"]
         else:
             errs = errs + decisions.check_rank(doc, [c["code"] for c in json.loads(cand.read_text(encoding="utf-8"))["candidates"]])
+    if account == "claude_rebound" and doc is not None:
+        from . import rebound
+        seen = Path(cfg["accounts"][account].get("signals_dir", "signals_rebound")) / f"{args.date}.json"
+        if not seen.exists():
+            errs = errs + [f"{seen} がない（その日の候補を確かめられない）"]
+        else:
+            sig = json.loads(seen.read_text(encoding="utf-8"))
+            errs = errs + rebound.check(doc, sig["candidates"], [h["code"] for h in sig.get("account", {}).get("holdings", [])])
     if errs:
         print("形式の誤り:")
         for e in errs:
@@ -366,7 +386,7 @@ def main(argv=None):
     pr.add_argument("--diagnose", action="store_true", help="取得した株価の状態だけを表示して終わる")
     pc = sub.add_parser("check-decisions")
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
-    pc.add_argument("--account", default="claude", choices=["claude", "claude_tech"],
+    pc.add_argument("--account", default="claude", choices=["claude", "claude_tech", "claude_rebound"],
                     help="どの口座の判断か（claude_tech は、テクニカルの候補の口座。順位と、候補の全部が出ているかも確かめる）")
     pt = sub.add_parser("trigger-study")
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")

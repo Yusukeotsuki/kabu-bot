@@ -32,6 +32,8 @@ jobs:
           if [ -f reports/decisions.md ]; then git add reports/decisions.md; fi
           if [ -d signals_tech ]; then git add signals_tech; fi
           if [ -f reports/decisions_tech.md ]; then git add reports/decisions_tech.md; fi
+          if [ -d signals_rebound ]; then git add signals_rebound; fi
+          if [ -f reports/decisions_rebound.md ]; then git add reports/decisions_rebound.md; fi
           git diff --cached --quiet || git commit -m "模擬売買 $(TZ=Asia/Tokyo date +%F)"
           git pull --rebase
           git push
