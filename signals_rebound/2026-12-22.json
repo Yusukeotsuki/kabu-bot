@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-22",
+ "index_ready": false,
+ "note": "日経平均が取れなかったので、きょうの候補は出せない（なかった、という意味ではない）",
+ "candidates": [],
+ "mechanical": [],
+ "rules": {
+  "depth": -0.15,
+  "hold_days": 60
+ },
+ "account": {
+  "equity": 3000000.0,
+  "cash": 3000000,
+  "halted": false,
+  "holdings": [],
+  "pending_sells": [],
+  "log": []
+ }
+}
