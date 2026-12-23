@@ -6,3 +6,4 @@ xlrd
 cryptography
 beautifulsoup4
 protego
+playwright

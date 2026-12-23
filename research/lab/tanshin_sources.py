@@ -6,6 +6,7 @@
 - 出発点からリンクを最大3段たどり、「短信」と書かれた PDF を探す。いちばん新しい1本を開き、
   **PDF の中の証券コードと「決算短信」の語**で、その会社のものかを確かめる。確かめられないものは「未確認」にする。
 - robots.txt を先に読み、断っている場所は取らない。同じサイトには3秒以上（指定があればその秒数）あける。1社あたり22回まで。
+- 一覧をブラウザの中で後から描くサイトは、2回目に実際のブラウザ（Chrome）で開いて読む。名乗り（UA）は同じで、断られたら読まない。
 - PDF も本文も保存しない。残すのは、置き場の URL、最新の短信の URL、決算期、確認の結果だけ。
 
     tools/lab.sh research/lab/tanshin_sources.py            全社
@@ -30,7 +31,7 @@ UA = "kabu-bot-research/1.0 (+https://github.com/Yusukeotsuki/kabu-bot)"
 BASE = Path("research/earnings/sources")
 OUT = BASE / "tanshin.json"
 MAX_REQ, MAX_DEPTH, SECONDS = 22, 3, 170
-WORDS = ((r"短信|tanshin", 9), (r"決算(資料|情報|発表|関連|・)|業績・財務|financial[-_ ]?results|kessan|/results", 6),
+WORDS = ((r"短信|決算要旨|tanshin", 9), (r"決算(資料|情報|発表|関連|・)|業績・財務|financial[-_ ]?results|kessan|/results", 6),
          (r"IR ?ライブラリ|IR ?資料|資料(室|一覧)|開示|library|document", 5), (r"決算|業績|財務|earnings", 4), (r"投資家|株主|/ir\b|investor", 3))
 SKIP = re.compile(r"/en[/_-]|/en$|english|recruit/|/news/20[01]|\.(zip|xlsx?|csv|jpe?g|png|mp4|mp3|pptx?|docx?|xml|ics)(\?|$)|mailto:|javascript:|tel:", re.I)
 lock, hosts = threading.Lock(), {}
@@ -102,6 +103,11 @@ def links(html, url):
     return out
 
 
+def root_of(u):
+    parts = urlsplit(u).hostname.split(".")
+    return ".".join(parts[-3:] if parts[-2] in ("co", "or", "ne") else parts[-2:])
+
+
 def is_pdf(u):
     return ".pdf" in u.lower()
 
@@ -109,7 +115,7 @@ def is_pdf(u):
 def pdf_score(u, text, around):
     if re.search(r"説明|補足|訂正|プレゼン|資料集|英文|English|データ|Q&A|質疑", text) and "短信" not in text:
         return 0
-    return 3 if re.search(r"短信|tanshin", text + " " + u, re.I) else 2 if "短信" in around.split(" / ")[0] else 1 if "短信" in around else 0
+    return 3 if re.search(r"短信|決算要旨|tanshin", text + " " + u, re.I) else 2 if "短信" in around.split(" / ")[0] else 1 if "短信" in around else 0
 
 
 def page_score(u, text):
@@ -124,17 +130,29 @@ def read_pdf(body, code):
     r = PdfReader(io.BytesIO(body))
     if r.is_encrypted and (not r.decrypt("") or not (r.user_access_permissions or Allow(0)) & Allow.EXTRACT):
         return {"note": "取り出し禁止かパスワードつき"}
-    t = re.sub(r"\s+", "", norm("".join((p.extract_text() or "") for p in r.pages[:2])))
+    t = re.sub(r"\s+", "", norm("".join((p.extract_text() or "") for p in r.pages[:3])))
     if len(re.findall(r"\d", t)) < 60:
         return {"note": "文字を取り出せない PDF"}
-    fy = re.search(r"(20\d\d)年(\d{1,2})月期(?:第([1-4])四半期|(中間期|\(中間期\)|第2四半期\(中間期\)))?", t)
+    q = r"(?:第([1-4])四半期(?:\(中間期\))?|(\(?中間期\)?|中間決算))?"
+    fy = re.search(rf"(20\d\d|令和\d+)年(\d{{1,2}})月期{q}(?:\(中間期\)|\(累計\))?決算短信", t) or re.search(rf"(20\d\d|令和\d+)年(\d{{1,2}})月期{q}", t)
+    year = None if not fy else 2018 + int(fy[1][2:]) if fy[1].startswith("令和") else int(fy[1])
     return {"code_ok": bool(re.search(rf"(コード番号|証券コード|コード)[^\d]{{0,8}}{code}(?!\d)", t)), "tanshin": "決算短信" in t,
-            "period": None if not fy else f"{fy[1]}年{fy[2]}月期 " + (f"第{fy[3]}四半期" if fy[3] else "中間期" if fy[4] else "通期")}
+            "period": None if not fy else f"{year}年{fy[2]}月期 " + (f"第{fy[3]}四半期" if fy[3] else "中間期" if fy[4] else "通期")}
 
 
 def rank(period):
     m = re.match(r"(\d+)年(\d+)月期 (第(\d)四半期|中間期|通期)", period or "")
     return (0, 0, 0) if not m else (int(m[1]), int(m[2]), 2 if m[3] == "中間期" else 4 if m[3] == "通期" else int(m[4]))
+
+
+def fresh(period):
+    """四半期の終わりから137日以内（＝次の四半期の短信がまだ出ていない）なら、最新とみなす。"""
+    y, m, q = rank(period)
+    if not y:
+        return False
+    k = y * 12 + m - (4 - q) * 3                       # その四半期の終わりの月（通し番号）
+    end = date(k // 12, k % 12 + 1, 1)
+    return (date.today() - end).days <= 137
 
 
 def order(u, text, around):
@@ -143,14 +161,42 @@ def order(u, text, around):
     return max([y for y in ys if y <= 2028], default=0)
 
 
+def check(found, code, notes, until):
+    """見つけた PDF を新しそうな順に開き、その会社の短信かを確かめる。"""
+    best, n = None, 0
+    for href, (s, _, page) in sorted(found.items(), key=lambda kv: (-kv[1][1], -kv[1][0]))[:6]:
+        if time.monotonic() > until:
+            break
+        state, r = fetch(href)
+        n += 1
+        if r is None:
+            notes.append(f"PDF（{urlsplit(href).netloc}）{state}")
+            continue
+        try:
+            info = read_pdf(r.content, code)
+        except Exception as e:
+            info = {"note": f"PDF を読めない（{type(e).__name__}）"}
+        if info.get("note"):
+            notes.append(info["note"])
+            continue
+        if info["code_ok"] and info["tanshin"]:
+            if best is None or rank(info["period"]) > rank(best["period"]):
+                best = dict(page=page, pdf=href, period=info["period"])
+            if fresh(best["period"]):
+                break
+        else:
+            notes.append("短信でないか、証券コードが違う PDF")
+    return best, n
+
+
 def explore(code, name, seed):
     t0, n = time.monotonic(), 0
     res = dict(code=code, name=name, status="未確認", page=None, pdf=None, period=None, note="", requests=0)
     queue, seen, found, notes = [(99, 0, seed)], {seed}, {}, []
-    root = ".".join(urlsplit(seed).netloc.split(".")[-3:])
+    roots = {root_of(seed)}
     home = f"https://{urlsplit(seed).netloc}/"
     tried_home = False
-    trail = []
+    trail, visited = [], []
     while n < MAX_REQ and time.monotonic() - t0 < SECONDS:
         good = sorted(found.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))
         if queue and not (good and good[0][1][0] >= 2 and (not queue or max(q[0] for q in queue) < 9)):
@@ -163,6 +209,9 @@ def explore(code, name, seed):
             elif "html" in r.headers.get("Content-Type", "html"):
                 if r.encoding is None or r.encoding.lower() == "iso-8859-1":
                     r.encoding = r.apparent_encoding
+                if depth == 0:
+                    roots.add(root_of(r.url))
+                visited.append((page_score(r.url, ""), url if url != seed else r.url))
                 ls = links(r.text, r.url)
                 trail.append((r.url, len(r.text), len(ls), sum(is_pdf(x[0]) for x in ls), ".pdf" in r.text, re.findall(r'src="([^"]*(?:eir|irp|xj|pronexus|irnews|ir[-_])[^"]*)"', r.text)[:3], [(x[0][-70:], x[1][:25]) for x in ls if re.search("短信|決算|業績|ライブラリ", x[1])][:7]))
                 for href, text, around in ls:
@@ -170,7 +219,7 @@ def explore(code, name, seed):
                         s = pdf_score(href, text, around)
                         if s and href not in found:
                             found[href] = (s, order(href, text, around), r.url)
-                    elif depth < MAX_DEPTH and href not in seen and urlsplit(href).netloc.endswith(root.split("www.")[-1]):
+                    elif depth < MAX_DEPTH and href not in seen and root_of(href) in roots:
                         s = page_score(href, text)
                         if s >= 3:
                             seen.add(href)
@@ -181,44 +230,71 @@ def explore(code, name, seed):
                 queue.append((1, 0, home))
             continue
         break
-    best = None
-    for href, (s, _, page) in sorted(found.items(), key=lambda kv: (-kv[1][1], -kv[1][0]))[:6]:
-        if n >= MAX_REQ + 6 or time.monotonic() - t0 > SECONDS + 60:
-            break
-        state, r = fetch(href)
-        n += 1
-        if r is None:
-            notes.append(f"PDF {state}")
-            continue
-        try:
-            info = read_pdf(r.content, code)
-        except Exception as e:
-            info = {"note": f"PDF を読めない（{type(e).__name__}）"}
-        if info.get("note"):
-            notes.append(info["note"])
-            continue
-        if info["code_ok"] and info["tanshin"]:
-            if best is None or rank(info["period"]) > rank(best["period"]):
-                best = dict(page=page, pdf=href, period=info["period"])
-            if rank(best["period"])[:2] >= (2027, 1) or (rank(best["period"])[0] == 2026 and rank(best["period"])[1] >= 10):
-                break
-        else:
-            notes.append("短信でないか、証券コードが違う PDF")
+    best, k = check(found, code, notes, t0 + SECONDS + 60)
+    n += k
     if best:
-        res.update(best, status="確認済み")
+        res.update(best, status="確認済み" if fresh(best["period"]) else "古い期だけ")
     else:
         res["page"] = next((v[2] for _, v in sorted(found.items(), key=lambda kv: -kv[1][0])), None)
         why = next((x for x in notes if x.startswith(("robots", "つながらない", "サイトが", "403", "429"))), "")
         if why and not found and len(notes) == n:                          # 1ページも読めなかった
             res["status"] = "この経路では読めない"
-    res["note"] = "" if best else "；".join(dict.fromkeys(notes))[:220] or ("短信の PDF のリンクが見つからない" if not found else "")
+    res["note"] = "" if res["status"] == "確認済み" else "；".join(dict.fromkeys(notes))[:220] or ("短信の PDF のリンクが見つからない" if not found else "")
     res["requests"] = n
+    res["_visited"] = [u for _, u in sorted(visited, key=lambda x: -x[0])]
     if "くわしく" in sys.argv:
         with lock:
             print("■", code, name, res["status"], notes[:3])
             for t in trail[:7]:
                 print("  ", *t)
     return res
+
+
+def render(res):
+    """ブラウザで描いてから読む（2回目）。短信らしいページから最大3つ。"""
+    from playwright.sync_api import sync_playwright
+    pages, found, notes = list(dict.fromkeys(res["_visited"]))[:3], {}, []
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome")
+        tab = b.new_context(user_agent=UA, locale="ja-JP").new_page()
+        for u in pages:
+            name = urlsplit(u).netloc
+            with lock:
+                h = hosts.setdefault(name, Host(name))
+            if h.rules is None or not h.rules.can_fetch(u, UA):
+                continue
+            with h.lock:
+                time.sleep(h.gap)
+                try:
+                    tab.goto(u, timeout=45000, wait_until="domcontentloaded")
+                    tab.wait_for_timeout(6000)
+                    html = "".join(f.content() for f in tab.frames)
+                except Exception as e:
+                    notes.append(f"ブラウザでも開けない（{type(e).__name__}）")
+                    continue
+                finally:
+                    h.last = time.monotonic()
+            for href, text, around in links(html, u):
+                s = is_pdf(href) and pdf_score(href, text, around)
+                if s and href not in found:
+                    found[href] = (s, order(href, text, around), u)
+        b.close()
+    best, k = check(found, res["code"], notes, time.monotonic() + 90)
+    res["requests"] += len(pages) + k
+    if best and rank(best["period"]) > rank(res["period"]):
+        res.update(best, status="確認済み" if fresh(best["period"]) else "古い期だけ", note="" if fresh(best["period"]) else res["note"])
+        res["browser"] = True
+    elif notes:
+        res["note"] = (res["note"] + "；" + "；".join(dict.fromkeys(notes)))[:260]
+    return res
+
+
+def safe_render(res):
+    try:
+        return render(res)
+    except Exception as e:
+        res["note"] += f"；ブラウザの失敗（{type(e).__name__}：{str(e)[:80]}）"
+        return res
 
 
 def main():
@@ -229,7 +305,12 @@ def main():
     todo = [c for c in names if c in seeds and (not args or c in args or ("未確認" in args and old.get(c, {}).get("status") != "確認済み"))]
     with ThreadPoolExecutor(16) as ex:
         new = {r["code"]: r for r in ex.map(lambda c: explore(c, names[c], seeds[c]), todo)}
+    again = [r for r in new.values() if r["status"] in ("未確認", "古い期だけ") and r["_visited"]]
+    print(f"ブラウザで読み直す：{len(again)}社")
+    with ThreadPoolExecutor(3) as ex:
+        list(ex.map(safe_render, again))
     for r in new.values():
+        r.pop("_visited", None)
         r["checked"] = str(date.today())
     # 前に確認できたものを、今回の失敗で消さない
     merged = [new[c] if c in new and (new[c]["status"] == "確認済み" or old.get(c, {}).get("status") != "確認済み") else old[c] for c in names if c in new or c in old]
