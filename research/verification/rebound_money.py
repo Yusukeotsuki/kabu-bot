@@ -69,6 +69,14 @@ def study(title, closes, opens, M, etf_c, etf_o, allowed=None):
     b, n2, use2 = run(C, O, ic, io, picks, start, True)
     hold = ic[start:] / io[start] * (1 - COST)
     L += [line("①急落のときだけ買う、ふだんは現金", a, d, n, use), line("②急落のときだけ買う、ふだんは市場平均のETF", b, d, n2, use2), line("③市場平均のETFを持ち続ける", hold, d), ""]
+    rng, many = np.random.default_rng(0), []
+    for _ in range(200):
+        shuffled = {i: list(rng.permutation(v)) for i, v in picks.items()}
+        e, *_ = run(C, O, ic, io, shuffled, start, True)
+        many.append((e[-1] ** (365.25 / (d[-1] - d[0]).days) - 1, (e / np.maximum.accumulate(e) - 1).min()))
+    g, w = np.array(many).T
+    base = hold[-1] ** (365.25 / (d[-1] - d[0]).days) - 1
+    L += [f"②で、候補の中から選ぶ順番をでたらめに200通り変えた場合：年率の中央値 {lab.pct(np.median(g), 1)}（下から1割 {lab.pct(np.quantile(g, .1), 1)}、上から1割 {lab.pct(np.quantile(g, .9), 1)}）。③を上回ったのは {(g > base).mean() * 100:.0f}%。最大の下落の中央値 {lab.pct(np.median(w), 0)}。", ""]
     y = pd.DataFrame({"②": b, "③": hold}, index=d).groupby(d.year).last()
     r = y / y.shift(1).fillna(1) - 1
     L += ["年ごとの②と③：" + "、".join(f"{k}年 {lab.pct(v['②'], 0)} / {lab.pct(v['③'], 0)}" for k, v in r.iterrows()), "", f"候補が出た日：{len(picks)}日、のべ {sum(map(len, picks.values()))} 銘柄。", ""]
@@ -79,8 +87,8 @@ def main():
     import yfinance as yf
     panel = lab.load(load_config(), cutoff=settled_cutoff())
     codes = panel.codes("original")
-    L = ["# 急落の戻り：元手を回した場合（提案012、参考）", "", f"Claude、{lab._today()}。**過去の動きであり、将来を保証しない。売買はしていない。** 税金と100株単位は入っていない。", ""]
-    L += study("日本の大型株（すでに見たもの）", panel.closes[codes], panel.opens[codes], panel.index_closes["^N225"].reindex(panel.closes.index), panel.index_closes["1306"], panel.index_opens["1306"])
+    L = ["# 急落の戻り：元手を回した場合（提案012、参考）", "", f"Claude、{lab._today()}。**過去の動きであり、将来を保証しない。売買はしていない。** 税金と100株単位は入っていない。日本の市場平均は、1306 の2015年より前に切れ目があるので、同じ TOPIX に連動する 1305 を使う。", ""]
+    L += study("日本の大型株（すでに見たもの）", panel.closes[codes], panel.opens[codes], panel.index_closes["^N225"].reindex(panel.closes.index), panel.index_closes["1305"], panel.index_opens["1305"])
     C, O, M = u.stocks()
     s = yf.download(["SPY"], start="1994-01-01", auto_adjust=True, progress=False, group_by="column")
     spy = {k: pd.Series(s[k].to_numpy(float).ravel(), index=pd.to_datetime(s.index).tz_localize(None)) for k in ("Open", "Close")}
