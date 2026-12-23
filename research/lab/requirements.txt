@@ -4,3 +4,5 @@ pypdf
 openpyxl
 xlrd
 cryptography
+beautifulsoup4
+protego
