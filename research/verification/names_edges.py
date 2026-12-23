@@ -182,7 +182,8 @@ def load():
     p = lab.load(load_config(), cutoff=END).dev()
     codes = p.codes("original")
     with tempfile.TemporaryDirectory() as tmp:
-        meta = research.fetch(["2593", "25935"], "2004-01-01", tmp)
+        # 2つを同時に取ると取得の部品がぶつかって失敗したので、1つずつ取る（1回目の実行は、結果を出す前にここで止まった）
+        meta = research.fetch(["2593", "25935"], "2004-01-01", tmp, chunk=1)
         frames, _ = research.load(tmp)
     frames = {k: f[f.index <= END] for k, f in frames.items()}
     clean, issues = research.assets(frames, END)
