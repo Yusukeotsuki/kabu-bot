@@ -425,12 +425,13 @@
   {
    "code": "5411",
    "name": "JFE HD",
-   "status": "確認済み",
+   "status": "古い期だけ",
    "page": "https://www.jfe-holdings.co.jp/investor/library/",
-   "pdf": "https://www.jfe-holdings.co.jp/common/pdf/investor/library/top/2021/2021-all210812.pdf",
-   "period": "2022年3月期 第1四半期",
+   "pdf": "https://azcms.ir-service.net/DATA/5411/ir/140120260804508994.pdf",
+   "period": "2027年3月期 第1四半期",
    "note": "",
-   "requests": 8,
+   "requests": 16,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -1076,12 +1077,12 @@
   {
    "code": "7270",
    "name": "SUBARU",
-   "status": "確認済み",
+   "status": "古い期だけ",
    "page": "https://www.subaru.co.jp/ir/library/results_archive.html",
    "pdf": "https://www.subaru.co.jp/ir/library/pdf/fr/2026/2026_3qf_all.pdf",
    "period": "2026年3月期 第3四半期",
-   "note": "",
-   "requests": 9,
+   "note": "文字を取り出せない PDF；PDF（contents.xj-storage.jp）robots.txt が断っている；文字を取り出せない PDF",
+   "requests": 18,
    "checked": "2026-12-23"
   },
   {
@@ -1484,12 +1485,12 @@
   {
    "code": "9432",
    "name": "NTT",
-   "status": "確認済み",
+   "status": "古い期だけ",
    "page": "https://group.ntt/jp/ir/",
    "pdf": "https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf",
    "period": null,
-   "note": "",
-   "requests": 10,
+   "note": "短信でないか、証券コードが違う PDF；短信でないか、証券コードが違う PDF",
+   "requests": 19,
    "checked": "2026-12-23"
   },
   {
@@ -1573,12 +1574,12 @@
   {
    "code": "9983",
    "name": "ファーストリテイリング",
-   "status": "確認済み",
+   "status": "古い期だけ",
    "page": "https://www.fastretailing.com/jp/ir/library/tanshin.html",
    "pdf": "https://www.fastretailing.com/jp/ir/library/pdf/tanshin201208_4q.pdf",
    "period": "2023年8月期 通期",
    "note": "",
-   "requests": 9,
+   "requests": 18,
    "checked": "2026-12-23"
   },
   {
