@@ -101,3 +101,12 @@ def test_dates_of_month_and_closure_trades():
 def test_missing_day_is_not_a_zero_return():
     g = cf.Grid([.01, np.nan, .01], [.0, .0, .0])
     assert np.isnan(g.ret(1, 3)) and g.ret(3, 5) == pytest.approx(.01)
+
+
+def test_tokyo_calendar():
+    d = cf.tokyo_sessions()
+    assert len(d) == 4906 and d[0] == pd.Timestamp("2000-01-04") and d[-1] == pd.Timestamp("2019-12-30")
+    have = lambda x: pd.Timestamp(x) in d
+    assert have("2010-07-20") and have("2015-12-25") and have("2016-07-11")          # Yahoo に行がなかった営業日
+    assert not have("2005-11-03") and not have("2006-07-17") and not have("2018-07-16")  # Yahoo に行があった休み
+    assert len(cf.closures(d)) == 37

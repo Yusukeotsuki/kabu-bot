@@ -64,6 +64,37 @@ def index_grid(o, c, dividend):
 
 # ---- 暦 ----
 
+# 東京の取引所が平日に休んだ日（月日）。Yahoo の行の有無は当てにならなかったので（提案017の追記1）、暦を別に持つ。
+# exchange_calendars（XTKS）と jpholiday（祝日＋12/31〜1/3）の2つで作り、完全に一致することを確かめた（2026-12-24）。
+CLOSED = {
+    2000: "0103 0110 0211 0320 0503 0504 0505 0720 0915 1009 1103 1123",
+    2001: "0101 0102 0103 0108 0212 0320 0430 0503 0504 0720 0924 1008 1123 1224 1231",
+    2002: "0101 0102 0103 0114 0211 0321 0429 0503 0506 0916 0923 1014 1104 1223 1231",
+    2003: "0101 0102 0103 0113 0211 0321 0429 0505 0721 0915 0923 1013 1103 1124 1223 1231",
+    2004: "0101 0102 0112 0211 0429 0503 0504 0505 0719 0920 0923 1011 1103 1123 1223 1231",
+    2005: "0103 0110 0211 0321 0429 0503 0504 0505 0718 0919 0923 1010 1103 1123 1223",
+    2006: "0102 0103 0109 0321 0503 0504 0505 0717 0918 1009 1103 1123",
+    2007: "0101 0102 0103 0108 0212 0321 0430 0503 0504 0716 0917 0924 1008 1123 1224 1231",
+    2008: "0101 0102 0103 0114 0211 0320 0429 0505 0506 0721 0915 0923 1013 1103 1124 1223 1231",
+    2009: "0101 0102 0112 0211 0320 0429 0504 0505 0506 0720 0921 0922 0923 1012 1103 1123 1223 1231",
+    2010: "0101 0111 0211 0322 0429 0503 0504 0505 0719 0920 0923 1011 1103 1123 1223 1231",
+    2011: "0103 0110 0211 0321 0429 0503 0504 0505 0718 0919 0923 1010 1103 1123 1223",
+    2012: "0102 0103 0109 0320 0430 0503 0504 0716 0917 1008 1123 1224 1231",
+    2013: "0101 0102 0103 0114 0211 0320 0429 0503 0506 0715 0916 0923 1014 1104 1223 1231",
+    2014: "0101 0102 0103 0113 0211 0321 0429 0505 0506 0721 0915 0923 1013 1103 1124 1223 1231",
+    2015: "0101 0102 0112 0211 0429 0504 0505 0506 0720 0921 0922 0923 1012 1103 1123 1223 1231",
+    2016: "0101 0111 0211 0321 0429 0503 0504 0505 0718 0811 0919 0922 1010 1103 1123 1223",
+    2017: "0102 0103 0109 0320 0503 0504 0505 0717 0811 0918 1009 1103 1123",
+    2018: "0101 0102 0103 0108 0212 0321 0430 0503 0504 0716 0917 0924 1008 1123 1224 1231",
+    2019: "0101 0102 0103 0114 0211 0321 0429 0430 0501 0502 0503 0506 0715 0812 0916 0923 1014 1022 1104 1231",
+}
+
+
+def tokyo_sessions(first="2000-01-04", last=END) -> pd.DatetimeIndex:
+    off = pd.DatetimeIndex([pd.Timestamp(f"{y}{md}") for y, s in CLOSED.items() for md in s.split()])
+    return pd.bdate_range(first, last).difference(off)
+
+
 def us_holidays(years) -> pd.DatetimeIndex:
     """ニューヨークの取引所の、前もって分かる休み（曜日と日付の決まりから計算）。"""
     out = []
@@ -221,16 +252,15 @@ def load():
     codes = panel.codes("original")
     O, C, V = panel.opens[codes], panel.closes[codes], panel.volumes[codes]
     traded = (V > 0) & C.notna()
-    active = traded.sum(axis=1) >= np.maximum(MIN_NAMES, C.notna().sum(axis=1) / 2)
-    days = C.index[active]
-    C2, O2 = C.where(traded).loc[days], O.where(traded).loc[days]
-    dividend = (panel.dividends[codes].loc[days] / panel.raw_closes[codes].loc[days].shift(1)).mean(axis=1).fillna(0.0)
+    days = tokyo_sessions()                                            # 記録のない営業日は欠けのまま残す（0%とみなさない）
+    C2, O2 = C.where(traded).reindex(days), O.where(traded).reindex(days)
+    dividend = (panel.dividends[codes].reindex(days) / panel.raw_closes[codes].reindex(days).shift(1)).mean(axis=1).fillna(0.0)
     nk = pd.DataFrame({"o": panel.index_opens["^N225"], "c": panel.index_closes["^N225"]})
     with tempfile.TemporaryDirectory() as tmp:
         meta = research.fetch(["^GSPC"], "1999-12-01", tmp)
         us = research.load(tmp)[0]["Close"]["^GSPC"].dropna()
     us = us.index[us.index <= END]
-    return {"O": O2, "C": C2, "days": days, "all_rows": C.index, "rows": C, "volume": V, "nk": nk, "dividend": dividend,
+    return {"O": O2, "C": C2, "days": days, "traded": traded.sum(axis=1), "nk": nk, "dividend": dividend,
             "us": us, "meta": panel.meta, "us_meta": meta, "issues": panel.issues}
 
 
@@ -244,10 +274,14 @@ def calendar_report(p):
     days, us, nk = p["days"], p["us"], p["nk"].c.dropna().index
     L = head("暦の確認（提案017。値動きは出していない）", p)
     fmt = lambda x: "、".join(str(d.date()) for d in x) or "なし"
-    L += ["## 日本の営業日", "", f"- 営業日とした日：{len(days)}。",
-          f"- 行はあるが、売買のある銘柄が半分に満たず、休みとして扱った日（{len(p['all_rows'].difference(days))}）：{fmt(p['all_rows'].difference(days)[:80])}",
-          f"- 営業日なのに、日経平均の行がない日（{len(days.difference(nk))}）：{fmt(days.difference(nk)[:80])}",
-          f"- 日経平均の行はあるのに、営業日としていない日（{len(nk.difference(days))}）：{fmt(nk.difference(days)[:80])}", ""]
+    n = p["traded"]
+    empty = days[n.reindex(days).fillna(0).to_numpy() < MIN_NAMES]
+    extra = n.index[n >= MIN_NAMES].difference(days)
+    L += ["## 日本の営業日", "", f"- 営業日（取引所の暦）：{len(days)}。",
+          f"- 営業日なのに、売買の記録がある銘柄が{MIN_NAMES}に満たない日（欠けとして扱う。{len(empty)}日）：{fmt(empty)}",
+          f"- 休みの日なのに、売買の記録がある日（使わない。{len(extra)}日）：{fmt(extra)}",
+          f"- 営業日なのに、日経平均の行がない日（{len(days.difference(nk))}日）：{fmt(days.difference(nk))}",
+          f"- 休みの日なのに、日経平均の行がある日（使わない。{len(nk.difference(days))}日）：{fmt(nk.difference(days))}", ""]
     L += [f"## 長い休み（取引のない日が{LONG}日以上）", ""] + md(["休み前の最後の日", "休み明けの日", "取引のない日数"],
           [[days[i].date(), days[i + 1].date(), (days[i + 1] - days[i]).days - 1] for i in closures(days)])
     rule = rule_sessions(us[0], us[-1])
