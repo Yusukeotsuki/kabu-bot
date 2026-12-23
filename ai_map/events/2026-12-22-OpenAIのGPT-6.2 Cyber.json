@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-22",
+ "title": "OpenAIが、ソフトウェアの弱点を見つけて直すことに特化したモデル GPT-6.2 Cyber を、審査した相手に限って公開",
+ "what": "OpenAIが米国時間12月21日（月曜）、サイバーセキュリティ向けのモデル GPT-6.2 Cyber を公開した。ソースコードがなくても、出来上がったソフトウェアやファームウェアを調べて弱点を見つけ、攻撃の手順を作り、修正を作るモデルで、OpenAIは「弱点を突く方法を見つけ、直し、自分の修正の強さを試すことでは、自社でいちばん強いモデル」としている。使えるのは、審査を通った守る側の組織の枠（Daybreak Red）のうち選ばれた相手だけで、Codex、API、Amazon Bedrock を通じて提供する。値段は公表されていない。OpenAIによると、ExploitBench Plus という試験で、Chrome の描画部分で任意のコードを実行できた割合は GPT-6.2 Cyber が約83%、Google の Gemini Titanium が約64%、Anthropic の Claude Mythos 5.2 が約37%（会社の主張。SecurityWeek は、モデルごとに試験の設定が違うと書いている）。OpenAIは自社の安全性の枠組みでこのモデルを「critical」に分類し、アカウントの乗っ取り、悪用、無断の複製への対策を強めたとしている。あわせて、GPT-6.3 Astra など既存のモデルについても、認めた相手にはセキュリティの調査での断りを減らす。",
+ "channels": {
+  "K": 1
+ },
+ "sources": [
+  "https://www.securityweek.com/openais-new-gpt-6-2-cyber-finds-and-patches-flaws-without-source-code/",
+  "https://thehackernews.com/2026/12/anthropic-and-openai-launch-new-ai.html",
+  "https://shattered.io/openai-gpt-6-2-cyber-daybreak-red-three-models-fewer-refusals-dec-23/"
+ ],
+ "written_by": "Claude",
+ "note": "12月23日の夕方に記録した（12月22日の夕方の実行では記録していなかった。その日はすでに3件を記録していた）。次の営業日の9:00を過ぎているので、参考の扱いになる。公表の時刻は確かめられなかった。報道は「月曜（12月21日）に公開」としていて、The Hacker News は Anthropic の発表（日本時間22日として記録ずみ）と同じ時期としている。同じ日の OpenAI の Voyager の投稿が日本時間22日 0:39 だったので、日本時間の12月22日として記録したが、公表が米国西海岸の21日 7:00 より前なら、日本時間では21日になる。OpenAIの発表のページと TechCrunch の記事は開けず、報道3件で確かめた。試験の数字は、SecurityWeek が 83%・64%・37%、The Hacker News が 82.7%・63.5%・36.5% と書いている（丸め方の違いと見られる）。数字はどれも会社の主張。経路は、専門家の仕事（弱点の調査と修正）を任せられる範囲が広がる発表なので K にした。12月18日の Mistral、12月22日の Anthropic のモデルの公開と同じ付け方。使える相手が限られているので、普及の面は小さい。12月22日の株価の全体の動きは、きのうの判断を書いたときに見ている。この出来事を選んだのは発表の中身による。"
+}
