@@ -7,4 +7,5 @@ cryptography
 beautifulsoup4
 protego
 playwright
-pdfplumber
+pypdfium2
+pillow
