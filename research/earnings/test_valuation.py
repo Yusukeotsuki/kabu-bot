@@ -1,5 +1,6 @@
 """架空データの単体試験。実績には含めない。"""
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -8,6 +9,11 @@ from . import valuation as v
 
 NOW = datetime(2026, 5, 1, 18, tzinfo=v.JST)
 END = datetime(2027, 6, 1, 18, tzinfo=v.JST)
+
+
+@pytest.fixture(autouse=True)
+def factor(monkeypatch):
+    monkeypatch.setattr(v, "FLAT_FACTOR", 1.1)
 
 
 def source(at):
@@ -150,7 +156,8 @@ def test_direction_hits_median_error_and_bias(tmp_path, packet, market):
     x = r["paired"]["company"]
     # A：自分 100 < 会社 120、実績 100 < 120 → 当たり。B：自分 = 会社 → 数えない。C：自分 120 > 会社 100、実績 120 > 100 → 当たり
     assert (x["direction_n"], x["direction_hits"], x["direction_rate"]) == (2, 2, 1.0)
-    assert x["direction_p"] == pytest.approx(0.25)                      # でたらめでも2回とも当たる確率
+    assert (x["always_up_hits"], x["down_calls"], x["down_hits"], x["direction_excluded"]) == (1, 1, 1, 1)
+    assert x["up_recall"] == 1 and x["down_recall"] == 1
     assert x["model_median_ape"] == 0 and x["ref_median_ape"] == pytest.approx(20 / 120)
     assert r["bias"] == 0 and r["coverage_target"] == 0.8
     wrong = [dict(a, op=op) for a, op in zip(ACTUAL, [130, 110, 90])]   # 実績が、自分の向きと逆
@@ -212,3 +219,90 @@ def test_one_missing_stock_among_many_does_not_drop_the_day(tmp_path):
     assert day["status"] == "scored" and "net" not in day["stocks"]["S00"] and "net" in day["stocks"]["S01"]
     m.iloc[61, 1:4] = float("nan")                                      # 20社中4社が欠ける → その日は採点しない
     assert v.score(tmp_path, [], m, m, END)["price_days"]["missing"] == 1
+
+
+# ---- 2026-12-23 の改定（記録0件のうち）。架空データ ----
+
+def season(tmp_path, base, actual, n=40, targets=None, end=END):
+    """n 社ぶんの記録と実績を作って採点する。会社予想は100、機械的な予測は90。base と actual は、番号 → 値。"""
+    codes = [f"S{i:02d}" for i in range(n)]
+    stocks = {c: dict(fy_end="2027-03-31", driver="数量", counter="納期", bear=1, base=base(i), bull=999, company=100., consensus=None,
+                      prior=90., ytd=60., prior_ytd=60.,
+                      sources={k: source(NOW) for k in ("financials", "company", "prior")}) for i, c in enumerate(codes)}
+    v.record(tmp_path, dict(day="2026-05-01", model="test", protocol="v3", stocks=stocks), codes, NOW)
+    acts = [dict(code=c, fy_end="2027-03-31", op=actual(i), kind="initial", **source(END)) for i, c in enumerate(codes)]
+    m = pd.DataFrame(100., index=pd.bdate_range("2026-05-01", periods=65), columns=[*codes, "1306"])
+    return v.score(tmp_path, acts, m, m, end, targets=targets)
+
+
+def ACT(i):
+    return ( 112. + i % 5 if i % 10 < 7 else 92. - i % 3)            # 7割が会社予想を上回る。上は+12〜16%、下は-8〜-10%
+
+
+def test_always_up_does_not_count_as_skill(tmp_path):
+    """毎回「少し上」と答えるだけの相手：向きは7割当たるが、合格にしない。"""
+    r = season(tmp_path, lambda i: 105., ACT)
+    x = r["paired"]["company"]
+    assert x["direction_rate"] == pytest.approx(.7) and x["always_up_hits"] == x["direction_hits"] == 28
+    size, way, _ = v.judge(r)
+    assert size == "上乗せなし" and way == "上乗せなし"
+
+
+def test_copying_the_flat_correction_does_not_pass(tmp_path):
+    r = season(tmp_path, lambda i: 100 * 1.1, ACT)
+    assert r["paired"]["flat"]["ties"] == 40 and v.judge(r)[0] == "上乗せなし"
+
+
+def test_real_skill_passes_and_middling_skill_is_held(tmp_path):
+    good = season(tmp_path / "a", lambda i: ACT(i) + (1 if i % 2 else -1), ACT)
+    assert v.judge(good)[:2] == ("合格", "合格")
+    # 40社のうち24社だけで、どの相手より近い → 半分は超えるが、偶然と見分けられない（26社から合格）
+    middling = season(tmp_path / "b", lambda i: ACT(i) + 1 if i < 24 else 300., ACT)
+    assert middling["paired"]["flat"]["wins"] == 24
+    assert v.judge(middling)[0] == "保留"
+    assert v.binom_p(26, 40) < v.ALPHA < v.binom_p(25, 40)
+
+
+def test_selective_forecasts_and_early_looks_are_not_judged(tmp_path):
+    codes = [f"S{i:02d}" for i in range(40)]
+    r = season(tmp_path / "a", ACT, ACT, n=20, targets=codes)
+    assert r["forecast_targets"] == 20 and len(r["not_forecast"]) == 20 and v.judge(r)[0] == "判定しない"
+    early = season(tmp_path / "b", ACT, ACT, targets=codes, end=datetime(2027, 5, 1, tzinfo=v.JST))
+    assert v.judge(early)[0] == "実績待ち"
+
+
+def test_forecast_window_is_seven_days_and_only_uses_material_of_the_day(tmp_path, packet):
+    def put(folder, later, **change):
+        p = forecast_only({**packet, "stocks": {"A": dict(packet["stocks"]["A"], sources=dict(packet["stocks"]["A"]["sources"], **change))}})
+        now = NOW.replace(hour=10) + timedelta(days=later)
+        p["day"] = str(now.date())
+        return v.record(tmp_path / folder, p, "ABC", now)
+    put("ok", 7)                                                         # 7日後の朝10時でもよい
+    with pytest.raises(ValueError, match="7日"):
+        put("late", 8)
+    with pytest.raises(ValueError, match="後に出た"):
+        put("news", 5, extra=source(NOW + timedelta(days=1)))
+
+
+def test_record_on_a_holiday_is_priced_from_the_next_trading_day(tmp_path, packet, market):
+    now = datetime(2026, 5, 2, 12, tzinfo=v.JST)                         # 土曜
+    v.record(tmp_path, dict(forecast_only(packet), day="2026-05-02"), "ABC", now)
+    market.iloc[1] = 80.                                                 # 月曜の始値が起点になる
+    market.iloc[2:] = 100.
+    assert v.score(tmp_path, [], market, market, END)["days"][0]["stocks"]["A"]["net"] == pytest.approx(1.25 * C - 1)
+
+
+def test_targets_are_fixed_and_in_the_universe():
+    root = v.PUBLIC_ROOT / "op-v2"
+    t = v.read(root / "targets.json")
+    codes, out = [[x["code"] for x in t[k]] for k in ("companies", "excluded")]
+    universe = {line.split(",")[0] for line in Path("universe.csv").read_text(encoding="utf-8").splitlines()[1:]}
+    assert len(codes) == len(set(codes)) == 42 and set(codes) <= universe and not set(codes) & set(out)
+    assert all(x["reason"] for x in t["excluded"])
+
+
+def test_report_shows_both_verdicts(tmp_path):
+    """採点の文章が、最後まで作れることを確かめる。"""
+    op = pytest.importorskip("research.lab.op_forecast")
+    text = op.markdown(season(tmp_path, lambda i: ACT(i) + 1, ACT, targets=[f"S{i:02d}" for i in range(42)]), "2027-06-01", "claude")
+    assert "誤差の大きさ：合格" in text and "予測しなかった会社：S40、S41" in text and "「毎回、上」と答えた場合 28 / 40" in text

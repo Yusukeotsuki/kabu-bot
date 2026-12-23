@@ -3,12 +3,12 @@
 書いた人：Claude、2026-12-19
 
 ## 何をするか
-`research/earnings/records/op-v2/forecasts/` の予測の記録と、`actuals.json` の実績を読み、Codex の `research/earnings/valuation.py`（op-v2）で採点する。
+`research/earnings/records/op-v2/<AIの名前>/` の予測の記録と、共通の `actuals.json`・`targets.json` を読み、Codex の `research/earnings/valuation.py`（op-v2）で採点する。
 決まりは `research/earnings/records/op-v2/README.md`。口座にも日々の判断にも触れない。
 
 ## 使い方
     tools/lab.sh research/lab/op_forecast.py              # 画面に出す
-    tools/lab.sh research/lab/op_forecast.py -- --save    # research/earnings/records/op-v2/score.md に残す
+    tools/lab.sh research/lab/op_forecast.py -- --save    # research/earnings/records/op-v2/score-<AIの名前>.md に残す
 
 ## 決まり
 - コミットの時刻が、判定日の翌日9時（日本時間）に間に合った記録だけを数える。間に合わなかった記録、時刻を確かめられない記録は、数に入れず、件数だけ出す。
@@ -27,7 +27,7 @@ from research.earnings import valuation as v
 from research.earnings.common import JST, read
 
 ROOT = Path("research/earnings/records/op-v2")
-NAMES = {"company": "会社予想", "naive": "機械的な予測", "prior": "前期の実績", "consensus": "コンセンサス"}
+NAMES = {"company": "会社予想", "flat": "一律の補正", "naive": "進み具合の予測", "prior": "前期の実績", "consensus": "コンセンサス"}
 
 
 def pct(x, d=1):
@@ -38,34 +38,27 @@ def ratio(x):
     return "–" if x is None else f"{x * 100:.1f}%"
 
 
-def verdict(r: dict) -> str:
-    """README の「主に見る数字」の3つ。"""
-    c, n = r["paired"]["company"], r["paired"]["naive"]
-    if not r["actual_count"]:
-        return "実績待ち（まだ判定できない）"
-    checks = [("向きの的中が、でたらめを片側5%で上回る", c["direction_p"] is not None and c["direction_p"] < 0.05),
-              ("誤差の割合の中央値が、会社予想より小さい", c["model_median_ape"] is not None and c["model_median_ape"] < c["ref_median_ape"]),
-              ("誤差の割合の中央値が、機械的な予測より小さい", n["model_median_ape"] is not None and n["model_median_ape"] < n["ref_median_ape"])]
-    failed = [name for name, ok in checks if not ok]
-    return "3つとも満たす" if not failed else "満たさない：" + "、".join(failed)
-
-
-def markdown(r: dict, asof: str) -> str:
+def markdown(r: dict, asof: str, who: str) -> str:
     pd_ = r["price_days"]
-    L = [f"# 営業利益の予測の採点（op-v2、株価は〜{asof}）", "",
+    size, way, why = v.judge(r)
+    c = r["paired"]["company"]
+    L = [f"# 営業利益の予測の採点（op-v2、{who}、株価は〜{asof}）", "",
          "**模擬の研究。売買はしていない。** 決まりは `README.md`。",  "",
          f"- 採点に入れた予測：{r['n']} 件（実績が出たもの {r['actual_count']}、まだ {r['pending_actual']}）。",
          f"- 数に入れなかった記録の日：期限に間に合わなかった {pd_['late']}、コミットの時刻を確かめられない {pd_['unverified']}。",
          f"- 株価：60営業日が出そろった日 {pd_['scored']}、まだ {pd_['pending']}、価格が欠けた日 {pd_['missing']}。",
-         f"- **判定：{verdict(r)}**", "",
+         f"- 対象 {r['targets']} 社のうち、予測したのは {r['forecast_targets']} 社。予測しなかった会社：{'、'.join(r['not_forecast']) or 'なし'}。",
+         f"- **判定（主）誤差の大きさ：{size}**。**（副）向き：{way}**。", *[f"  - {x}" for x in why], "",
          "## 利益の当たり外れ（同じ会社どうしで比べる）", "",
-         "| 比べる相手 | 件数 | 向きの的中 | でたらめでもこうなる確率 | 誤差の割合の中央値（Claude） | 同（相手） | 誤差の合計の比（Claude） | 同（相手） | Claude の方が近い |",
-         "|---|---|---|---|---|---|---|---|---|"]
-    for k in ("company", "naive", "prior"):
+         "| 比べる相手 | 件数 | AI の方が近い | 実力が互角でもこうなる確率 | 誤差の割合の中央値（AI） | 同（相手） | 誤差の合計の比（AI） | 同（相手） |",
+         "|---|---|---|---|---|---|---|---|"]
+    for k in ("company", "flat", "naive", "prior"):
         x = r["paired"][k]
-        hit = "–" if not x["direction_n"] else f"{x['direction_hits']} / {x['direction_n']}（{x['direction_rate'] * 100:.0f}%）"
-        L.append(f"| {NAMES[k]} | {x['n']} | {hit} | {ratio(x['direction_p'])} | {ratio(x['model_median_ape'])} | {ratio(x['ref_median_ape'])} | "
-                 f"{ratio(x['model_wape'])} | {ratio(x['ref_wape'])} | {x['wins']} 勝 {x['ties']} 分 |")
+        L.append(f"| {NAMES[k]} | {x['n']} | {x['wins']} 勝 {x['ties']} 分 | {ratio(x['wins_p'])} | {ratio(x['model_median_ape'])} | {ratio(x['ref_median_ape'])} | "
+                 f"{ratio(x['model_wape'])} | {ratio(x['ref_wape'])} |")
+    L += ["", "## 会社予想より上か下か", "",
+          f"- 当たり：AI {c['direction_hits']} / {c['direction_n']}、「毎回、上」と答えた場合 {c['always_up_hits']} / {c['direction_n']}（会社予想と同じだった {c['direction_excluded']} 件は数えない）。",
+          f"- 本当に上だった会社を「上」と答えた割合 {ratio(c['up_recall'])}、本当に下だった会社を「下」と答えた割合 {ratio(c['down_recall'])}。"]
     up = r["upside"]
     t_text = "–" if up["t"] is None else f"{up['t']:.2f}"
     L += ["", f"- 弱気〜強気に実績が入った割合：{ratio(r['coverage'])}（ねらいは {r['coverage_target'] * 100:.0f}%）。",
@@ -84,20 +77,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--save", action="store_true")
     a = ap.parse_args()
-    folder = ROOT / "forecasts"
-    if not list(folder.glob("*.json")):
-        print("予測の記録は、まだありません（research/earnings/records/op-v2/forecasts/ が空）。採点するものがないので、何もしません。")
+    folders = sorted(d for d in ROOT.iterdir() if d.is_dir() and list(d.glob("*.json")))
+    if not folders:
+        print(f"予測の記録は、まだありません（{ROOT} の下が空）。採点するものがないので、何もしません。")
         return
-    actuals = read(ROOT / "actuals.json") if (ROOT / "actuals.json").exists() else []
+    actuals = read(ROOT / "actuals.json")
+    targets = [x["code"] for x in read(ROOT / "targets.json")["companies"]]
     panel = lab.load(load_config(), cutoff=settled_cutoff())
     opens = pd.concat([panel.opens, panel.index_opens[[v.INDEX]]], axis=1)
     closes = pd.concat([panel.closes, panel.index_closes[[v.INDEX]]], axis=1)
-    r = v.score(folder, actuals, opens, closes, datetime.now(JST), committed=decisions.committed_at)
-    text = markdown(r, str(closes.index[-1].date()))
-    print(text)
-    if a.save:
-        (ROOT / "score.md").write_text(text, encoding="utf-8")
-        print(f"保存：{ROOT / 'score.md'}")
+    for folder in folders:
+        r = v.score(folder, actuals, opens, closes, datetime.now(JST), committed=decisions.committed_at, targets=targets)
+        text = markdown(r, str(closes.index[-1].date()), folder.name)
+        print(text)
+        if a.save:
+            path = ROOT / f"score-{folder.name}.md"
+            path.write_text(text, encoding="utf-8")
+            print(f"保存：{path}")
 
 
 if __name__ == "__main__":

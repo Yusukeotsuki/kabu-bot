@@ -26,7 +26,7 @@ def table(fund: pd.DataFrame, universe) -> pd.DataFrame:
         prev = prev + pd.offsets.MonthEnd(0)
         a, day = done.get((r.code, r.CurFYEn), (np.nan, pd.NaT))
         p_fy, p_9m = done.get((r.code, prev), (np.nan,))[0], past.get((r.code, prev), np.nan)
-        out.append(dict(code=r.code, season=r.disc.year, disc=r.disc, fy_disc=day, progress=r.OP / r.FOP,
+        out.append(dict(code=r.code, season=r.disc.year, op=r.OP, company=r.FOP, actual=a, disc=r.disc, fy_disc=day, progress=r.OP / r.FOP,
                         pace=r.OP * p_fy / p_9m / r.FOP - 1 if p_fy > 0 and p_9m > 0 else np.nan,
                         oracle=a / r.FOP - 1))
     return pd.DataFrame(out)
@@ -108,3 +108,43 @@ def to_markdown(res: dict) -> str:
                          f"{r['n']}（{r['k']}） | {p(r['spread'])} | {n(r['t'])} | {p(r['top_net'])} | {p(r['low'])} | {r['rank']:+.2f} |"))
         L.append("")
     return "\n".join(L + ["## 判定（前もって決めた条件）", ""] + [f"- {x}" for x in verdict(res)]) + "\n"
+
+
+# ---- op-v2 の物差しの準備（2026-12-23、Claude）。係数の決め方は、数字を見る前に records/op-v2/README.md に書いた ----
+
+def calibrate(rows: pd.DataFrame) -> dict:
+    """「一律の補正」の係数と、読まなくても作れる予測の強さ。まとめた数字だけを返す。
+
+    係数 = 2シーズンを合わせた（通期の実績 ÷ 第3四半期のときの会社予想）の中央値を、小数第3位に丸めたもの。
+    強さは、1つ目のシーズンの係数を2つ目に当てて測る（同じ年で決めて同じ年で測らない）。
+    """
+    d = rows.dropna(subset=["actual"])
+    d = d[d["actual"] > 0].assign(ratio=lambda x: x["actual"] / x["company"])
+    seasons = sorted(int(x) for x in d["season"].unique())
+    out = dict(n=len(d), factor=round(float(d["ratio"].median()), 3) if len(d) else None, seasons={}, test=None)
+    for s in seasons:
+        g = d[d["season"] == s]
+        moved = g[g["actual"] != g["company"]]
+        out["seasons"][s] = dict(n=len(g), median=float(g["ratio"].median()), q25=float(g["ratio"].quantile(.25)), q75=float(g["ratio"].quantile(.75)),
+                                 up=int((moved["actual"] > moved["company"]).sum()), moved=len(moved))
+    if len(seasons) == 2:
+        f = out["seasons"][seasons[0]]["median"]
+        g = d[d["season"] == seasons[1]]
+        ape = {"会社予想": (g["company"] / g["actual"] - 1).abs(), "一律の補正": (g["company"] * f / g["actual"] - 1).abs(),
+               "進み具合（前年と同じ割合）": ((1 + g["pace"]) * g["company"] / g["actual"] - 1).abs()}
+        out["test"] = dict(season=seasons[1], factor=f, methods={
+            k: dict(n=int(v.notna().sum()), median=float(v.median()), wins=int((v < ape["会社予想"]).sum()), ties=int((v == ape["会社予想"]).sum()))
+            for k, v in ape.items() if v.notna().any()})
+    return out
+
+
+def calibration_text(c: dict) -> str:
+    L = ["# op-v2 の物差しの準備（まとめた数字だけ）", "", f"一律の補正の係数（{c['n']}件の中央値）：**{c['factor']}**", "",
+         "| シーズン | 社数 | 実績 ÷ 会社予想の中央値 | 25〜75% | 会社予想を上回った |", "|---|---|---|---|---|"]
+    L += [f"| {s} | {x['n']} | {x['median']:.3f} | {x['q25']:.3f}〜{x['q75']:.3f} | {x['up']} / {x['moved']} |" for s, x in c["seasons"].items()]
+    if c["test"]:
+        t = c["test"]
+        L += ["", f"{t['season']}年のシーズンで測る（係数は前のシーズンの {t['factor']:.3f}）：", "",
+              "| 予測 | 社数 | 誤差の割合の中央値 | 会社予想より近い |", "|---|---|---|---|"]
+        L += [f"| {k} | {m['n']} | {m['median'] * 100:.2f}% | {m['wins']} 勝 {m['ties']} 分 |" for k, m in t["methods"].items()]
+    return "\n".join(L) + "\n"

@@ -1,6 +1,7 @@
 """合成データだけ。実在の会社の成績ではない。"""
 import numpy as np
 import pandas as pd
+import pytest
 
 from kabu import fundamentals
 from research.earnings import guidance_link as g
@@ -63,3 +64,13 @@ def test_report_has_no_codes():
     f, px, codes = make()
     text = g.to_markdown(g.run(f, px, codes, 0.002))
     assert "判定" in text and not any(c in text for c in codes if c not in ("2025", "2026"))
+
+
+def test_calibration_uses_the_earlier_season_to_test_the_later_one():
+    rows = pd.DataFrame([dict(season=y, company=100., actual=a, pace=.0) for y, xs in {2025: (90, 110, 120), 2026: (100, 110, 130)}.items() for a in xs])
+    c = g.calibrate(rows)
+    assert c["factor"] == pytest.approx(1.1) and c["seasons"][2025]["up"] == 2 and c["seasons"][2026]["moved"] == 2
+    t = c["test"]
+    assert t["season"] == 2026 and t["factor"] == pytest.approx(1.1)
+    assert t["methods"]["一律の補正"]["median"] == pytest.approx(.1) and t["methods"]["一律の補正"]["wins"] == 2
+    assert "1.1" in g.calibration_text(c)

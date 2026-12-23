@@ -350,6 +350,8 @@ def cmd_screen(cfg, args):
     link = guidance_link.run(fund, opens[opens.index <= cut] if cut is not None else opens, base,
                              (cfg["costs"]["commission_bps"] + cfg["costs"]["slippage_bps"]) / 10_000)
     print("=====提案009ここから=====\n" + guidance_link.to_markdown(link) + "=====提案009ここまで=====")
+    # op-v2 の比べる相手（一律の補正）の係数。まとめた数字だけを表示する
+    print("=====op-v2ここから=====\n" + guidance_link.calibration_text(guidance_link.calibrate(guidance_link.table(fund, base))) + "=====op-v2ここまで=====")
 
 
 def main(argv=None):
