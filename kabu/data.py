@@ -152,6 +152,33 @@ def load_volume(cache_dir: str | Path) -> pd.DataFrame | None:
     return v
 
 
+def fetch_index(symbol: str, start: str, cache_dir: str | Path) -> bool:
+    """指数（日経平均 ^N225 など）の終値を1つ取って index.csv に保存する。取れなければ、前に取ったものも消して False を返す。
+
+    取れなくても止めない。指数を使うのは一部の口座だけで、ほかの口座の毎日の実行まで止めないため。代わりの値は作らない。
+    """
+    path = Path(cache_dir) / "index.csv"
+    path.unlink(missing_ok=True)
+    try:
+        import yfinance as yf
+        df = yf.download([symbol], start=start, auto_adjust=True, progress=False, group_by="column")
+        close = _clean(df["Close"] if isinstance(df["Close"], pd.DataFrame) else df[["Close"]])
+        close.columns = [symbol]
+        if close[symbol].notna().sum() == 0:
+            return False
+    except Exception as e:                                     # 通信やサイトの都合で起きる失敗は、種類を選ばず「取れなかった」にする
+        print(f"{symbol} を取得できませんでした（{type(e).__name__}）")
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    close.to_csv(path)
+    return True
+
+
+def load_index(cache_dir: str | Path) -> pd.Series | None:
+    path = Path(cache_dir) / "index.csv"
+    return pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0] if path.exists() else None
+
+
 def load_cache(cache_dir: str | Path):
     d = Path(cache_dir)
     if not (d / "close.csv").exists():

@@ -48,12 +48,14 @@ open reports/paper.html
 | 低ボラティリティ | 値動きの小さい銘柄を買う | 月1回 |
 | トレンド確認つきモメンタム | 相場全体が弱い間は現金で待つモメンタム | 月1回 |
 
-このほかに、きっかけで動く口座が2つあります（2026-12-18〜）。きっかけは、その日の騰落がふだんの荒さの3倍以上、または出来高が20日平均の3倍以上になった銘柄です（`kabu/signals.py`）。
+このほかに、Claude の判断やきっかけで動く口座が4つあります。きっかけは、その日の騰落がふだんの荒さの3倍以上、または出来高が20日平均の3倍以上になった銘柄です（`kabu/signals.py`）。
 
 | 名前 | 中身 |
 |---|---|
 | きっかけに機械的に従う | きっかけが出て、その日に上がった銘柄を、次の営業日の始値で買い、20営業日持つ |
 | Claude が選ぶ | きっかけが出た銘柄と、その日の開示・ニュースを Claude が調べ、買う理由と「崩れる条件」を書けた銘柄だけを買う。手順は `PLAYBOOK.md`、判断は `decisions/`、採点は `reports/decisions.md` |
+| テクニカルの候補から Claude が選ぶ | テクニカルの条件に当たった銘柄から選ぶ。判断は `decisions_tech/`、採点は `reports/decisions_tech.md` |
+| 急落リバウンド | 5営業日で15%以上下げ、原因が会社の外にある銘柄を、Claude が「買ってはいけない理由」を見つけなければ買い、急落前の値段に戻ったら売る（60営業日まで）。判断は `decisions_rebound/`、採点は `reports/decisions_rebound.md` |
 
 比較の基準は、TOPIX連動ETF（1306）を買って持ち続けた場合です。
 
@@ -85,6 +87,7 @@ open reports/paper.html
 | `kabu/data.py` | 株価の取得と保存 |
 | `kabu/runner.py` | 検証と日々の模擬売買の進行 |
 | `kabu/signals.py`、`kabu/accounts.py`、`kabu/decisions.py` | きっかけの検出、きっかけで動く2つの口座、Claude の判断の確認と採点 |
+| `kabu/rebound.py` | 急落リバウンドの口座（候補、売買、採点）。急落の計算は `research/verification/rebound.py` を使う |
 | `PLAYBOOK.md`、`decisions/`、`signals/` | Claude の毎営業日の手順、Claude が書いた判断、その日のきっかけ（コードが書く） |
 | `kabu/jquants.py`、`kabu/fundamentals.py`、`kabu/screen.py` | 研究用：決算の数字の取得、点数の付け方、その検証 |
 | `kabu/timing.py`、`kabu/research.py` | 研究用：仮想通貨で検証した「勢い」のルールを株に当てはめる計算 |

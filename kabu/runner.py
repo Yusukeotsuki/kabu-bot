@@ -23,7 +23,8 @@ from .strategies import Strategy, build_all
 
 # 戦略の順位表ではなく、きっかけで動く口座（kabu/accounts.py）。config.toml の [accounts.名前] で有効にする
 ACCOUNT_LABELS = {"trigger": "きっかけに機械的に従う", "claude": "Claude が選ぶ",
-                  "claude_tech": "テクニカルの候補から Claude が選ぶ"}
+                  "claude_tech": "テクニカルの候補から Claude が選ぶ",
+                  "claude_rebound": "急落リバウンド"}
 
 
 def load_config(path: str | Path = "config.toml") -> dict:
@@ -142,10 +143,11 @@ def settled_cutoff(now: datetime | None = None) -> pd.Timestamp:
 def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: list[str],
               names: dict[str, str], data_label: str, is_synthetic: bool = False,
               now: datetime | None = None, volumes: pd.DataFrame | None = None,
-              themes: dict[str, str] | None = None, committed=None) -> dict:
+              themes: dict[str, str] | None = None, committed=None, index: pd.Series | None = None) -> dict:
     """保存してある状態から、まだ処理していない営業日だけを進める。何度実行しても同じ結果になる。
 
     volumes（出来高）を渡すと、きっかけで動く口座（[accounts]）も進め、その日のきっかけを結果に入れる。
+    index（日経平均の終値）は、急落リバウンドの口座（claude_rebound）だけが使う。
     """
     cutoff = settled_cutoff(now)
     opens, closes = opens[opens.index <= cutoff], closes[closes.index <= cutoff]
@@ -170,7 +172,11 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
         results.append(_strategy_result(st, sim, names))
         starts.append(sim.state["history"][0][0])
     themes = themes or {}
-    claude_state, tech_state = None, None
+    claude_state, tech_state, rebound_state, found = None, None, None, {}
+    if volumes is not None and "claude_rebound" in cfg.get("accounts", {}):
+        from . import rebound
+        index = index[index.index <= cutoff] if index is not None else None
+        found = rebound.find(closes, index, universe)
     for name, params in (cfg.get("accounts", {}) if volumes is not None else {}).items():
         if name not in ACCOUNT_LABELS:
             raise KeyError(f"未知の口座です: {name}")
@@ -183,6 +189,11 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
             dates = closes.index[-1:]
         if name == "trigger":
             accounts.advance_trigger(sim, dates, opens, closes, volumes, universe, params.get("hold_days", 20))
+        elif name == "claude_rebound":
+            rebound.advance(sim, dates, opens, closes, volumes, universe, found, params.get("decisions_dir", "decisions_rebound"),
+                            hold_days=params.get("hold_days", rebound.HOLD_DAYS), committed=committed or decisions.committed_at,
+                            signals_dir=params.get("signals_dir"))
+            rebound_state = sim.state
         else:
             accounts.advance_claude(
                 sim, dates, opens, closes, volumes, universe, themes, benchmark,
@@ -211,6 +222,15 @@ def run_paper(cfg: dict, opens: pd.DataFrame, closes: pd.DataFrame, universe: li
         out["signals"] = signal_doc(cfg, closes, volumes, universe, names, themes, benchmark, claude_state)
         if "claude_tech" in cfg.get("accounts", {}):
             out["signals_tech"] = tech_doc(cfg, closes, volumes, universe, names, themes, tech_state)
+        if rebound_state is not None:
+            params, since = cfg["accounts"]["claude_rebound"], rebound_state["history"][0][0]
+            held = _holdings(rebound_state, closes, closes.index[-1], names, themes)
+            out["signals_rebound"] = rebound.document(closes, volumes, found, index, rebound_state, names, themes, held,
+                                                      params.get("hold_days", rebound.HOLD_DAYS))
+            cost = (cfg["costs"]["commission_bps"] + cfg["costs"]["slippage_bps"]) / 10_000
+            rows = rebound.score(params.get("decisions_dir", "decisions_rebound"), found, opens, closes, benchmark, since, cost,
+                                 params.get("hold_days", rebound.HOLD_DAYS))
+            out["rebound_score_md"] = rebound.score_markdown(rows, names, closes.index, since)
     return out
 
 
