@@ -18,7 +18,10 @@ LAST = pd.Timestamp("2019-12-31")          # これより後は読まない
 RECENT, T2_FROM = 2012, pd.Timestamp("2019-07-16")
 ROUND, FUTURES = 0.004, 0.001              # 往復の費用（判定用と、先物の目安）
 MIN_NAMES, MIN_OTHERS, WEEK = 30, 10, 5
-ETFS = {"1305": 8, "1306": 10, "1308": 8, "1320": 10, "1321": 8, "1330": 10}   # 決算日（7月）の想定。check で記録と比べる
+OLD_EX = pd.Timestamp("2009-11-16")          # これより前の月は、権利落ちがさらに1営業日早い（F-031）
+NOT_OPEN = pd.DatetimeIndex(["2005-11-03", "2006-07-17", "2018-07-16"])   # 祝日なのに、株価の記録に行がある日（check で見つけた）
+OFFICIAL = dict(zip(range(2000, 2020), (248, 246, 246, 245, 246, 245, 248, 245, 245, 243, 245, 245, 248, 245, 244, 244, 245, 247, 245, 241)))   # 祝日の一覧から数えた営業日
+ETFS = {"1305": 10, "1306": 10, "1308": 8, "1320": 10, "1321": 8, "1330": 8}   # 決算日（7月）の想定。check で記録と比べる
 
 
 @dataclass
@@ -37,10 +40,11 @@ class Prices:
 
 # ---- 日付 ----
 
-def trading_days(C, V) -> pd.DatetimeIndex:
-    """半数以上の銘柄に出来高があった日。"""
+def trading_days(C, V, N) -> pd.DatetimeIndex:
+    """日経平均の記録があるか、半数以上の銘柄に出来高があった日。祝日の行は除く。"""
     listed = C.notna().sum(axis=1).rolling(20, min_periods=1).max()
-    return C.index[(V.reindex_like(C) > 0).sum(axis=1) >= 0.5 * listed]
+    busy = (V.reindex_like(C) > 0).sum(axis=1) >= 0.5 * listed
+    return C.index[busy | N.reindex(C.index).notna()].difference(NOT_OPEN)
 
 
 def on_or_before(days, date):
@@ -67,7 +71,7 @@ def last_cum_days(days) -> list:
         end = m.end_time.normalize()
         if m.month in (3, 9) and days[-1] >= end and days[0] < m.start_time:
             i = on_or_before(days, end)
-            out.append(i - (2 if days[i] >= T2_FROM else 3))
+            out.append(i - (2 if days[i] >= T2_FROM else 3 if days[i] >= OLD_EX else 4))
     return out
 
 
@@ -197,7 +201,7 @@ def load():
     panel = lab.load(load_config(), cutoff=LAST).dev()
     codes = panel.codes("original")
     C, V = panel.closes[codes], panel.volumes[codes]
-    days = trading_days(C, V)
+    days = trading_days(C, V, panel.index_closes["^N225"])
     n = lambda df: df["^N225"].reindex(days)
     px = Prices(panel.opens[codes].reindex(days), C.reindex(days), panel.raw_closes[codes].reindex(days),
                 n(panel.index_closes), n(panel.index_opens))
@@ -228,12 +232,14 @@ def check():
     days, raw = px.days, panel.closes.index
     ymd = lambda xs: "、".join(str(x.date()) for x in xs) or "なし"
     nk = panel.index_closes["^N225"].dropna().index
+    few = days[(px.C.notna().sum(axis=1) < MIN_NAMES) & (days.year >= 2001)]
     L = head("日付と株価の記録の確認（提案016）", panel) + [
         "## 営業日", "",
         f"- 使う営業日：{len(days)} 日（{days[0].date()}〜{days[-1].date()}）。株価の表の行：{len(raw)} 日。",
-        f"- 半数以上の銘柄に出来高がなく、除いた行：{len(raw.difference(days))} 日。うち平日で日経平均の記録がある日：{ymd(raw.difference(days).intersection(nk))}",
-        f"- 使う営業日なのに、日経平均の記録がない日：{len(days.difference(nk))} 日。{ymd(days.difference(nk)[:40])}",
-        f"- 日経平均の記録があるのに、使う営業日にない日（2001年から）：{ymd(nk[nk >= '2001-01-01'].difference(days))}", ""]
+        f"- 祝日の一覧から数えた営業日の数と違う年：{'、'.join(f'{y}年（{n}日、正しくは{OFFICIAL[y]}日）' for y, n in days.year.value_counts().sort_index().items() if n != OFFICIAL[y]) or 'なし'}",
+        f"- 日経平均の記録がない営業日：{ymd(days.difference(nk))}",
+        f"- 対象の平均の終値が計算できない営業日（株価のある銘柄が{MIN_NAMES}未満。2001年から）：{ymd(few)}", ""]
+    print("行のない平日：", ymd(pd.bdate_range(days[0], days[-1]).difference(days)))
     sq = sq_days(days)
     odd = [days[i] for i in sq if days[i].weekday() != 4]
     L += ["## SQの日", "", f"- {len(sq)} 回。金曜日でない日（休みで繰り上げ）：{ymd(odd)}", ""]
@@ -251,8 +257,8 @@ def check():
         factors.fetch_dividends(list(ETFS), "2001-07-01", tmp)
         _, ediv, _ = factors.load_dividends(tmp)
     ediv = ediv[ediv.index <= LAST]
-    L += ["## ETFの決算日（7月）", "", "権利落ちの日から逆算した決算日（2019-07-15 まで2営業日後、そのあとは1営業日後）と、想定の比較。", "",
-          "| ETF | 想定 | 7月の権利落ちの記録 | 想定と一致 | 合わない年 | ほかの月の記録 |", "|---|---|---|---|---|---|"]
+    L += ["## ETFの決算日（7月）", "", "Yahoo Finance の記録では、権利落ちの欄に決算日そのもの（休みなら前の営業日）が入っている。想定した決算日と比べる。", "",
+          "| ETF | 想定 | 7月の記録 | 想定と一致 | 合わない年 | ほかの月の記録 |", "|---|---|---|---|---|---|"]
     for c, d in ETFS.items():
         if c not in ediv:
             L.append(f"| {c} | 7月{d}日 | 取得できず | – | – | – |")
@@ -260,8 +266,7 @@ def check():
         ex = ediv.index[ediv[c].fillna(0) > 0]
         july, miss = ex[ex.month == 7], []
         for e in july:
-            i = on_or_before(days, pd.Timestamp(e.year, 7, d))
-            want = days[i - (1 if days[i] >= T2_FROM else 2)]
+            want = days[on_or_before(days, pd.Timestamp(e.year, 7, d))]
             if want != e:
                 miss.append(f"{e.date()}（想定 {want.date()}）")
         L.append(f"| {c} | 7月{d}日 | {len(july)}回（{july[0].year if len(july) else '–'}年〜） | {len(july) - len(miss)} | {'、'.join(miss) or 'なし'} | {len(ex) - len(july)}回 |")

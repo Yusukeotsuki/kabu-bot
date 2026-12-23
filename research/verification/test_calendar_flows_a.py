@@ -59,11 +59,11 @@ def test_cutting_data_keeps_dates():
 
 def test_known_dates():
     # 2016-02-11（木）は祝日。2014年7月のSQは11日。2011年は7月8日（金）が D1 と D2 の両方
-    days = pd.bdate_range("2011-01-04", "2019-12-31").difference(pd.DatetimeIndex(["2017-08-11", "2016-02-11"]))
+    days = pd.bdate_range("2008-01-04", "2019-12-31").difference(pd.DatetimeIndex(["2017-08-11", "2016-02-11"]))
     sq = set(cf.sq_days(days))
     assert set(pos(days, "2017-08-10", "2016-02-12", "2014-07-11", "2019-12-13")) <= sq
     cum = set(cf.last_cum_days(days))
-    assert set(pos(days, "2018-03-27", "2019-03-26", "2019-09-26")) <= cum
+    assert set(pos(days, "2008-03-25", "2018-03-27", "2019-03-26", "2019-09-26")) <= cum
     etf = {days[a].year: (days[a].day, days[b].day) for a, b in cf.etf_days(days)}
     assert etf[2011] == (8, 8) and etf[2017] == (7, 10) and etf[2018] == (6, 10) and etf[2019] == (8, 10)
 
@@ -115,8 +115,11 @@ def test_dividend_is_added_back_to_nikkei():
 def test_holiday_rows_are_dropped():
     px = fake()
     V = pd.DataFrame(1.0, index=px.days, columns=px.C.columns)
-    V.iloc[10, 5:] = 0
-    assert list(px.days.difference(cf.trading_days(px.C, V))) == [px.days[10]]
+    V.iloc[10:12, 5:] = 0
+    N = px.N.copy()
+    N.iloc[[10, 20]] = np.nan                                    # 10日目は両方なし、11日目は日経平均だけ、20日目は出来高だけ
+    out = px.days.difference(cf.trading_days(px.C, V, N))
+    assert list(out) == [px.days[10], pd.Timestamp("2018-07-16")]
 
 
 def test_judge_lines():
