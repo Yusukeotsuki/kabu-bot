@@ -279,18 +279,18 @@
   {
    "code": "4523",
    "name": "エーザイ",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.eisai.co.jp/ir/；robots：https://www.eisai.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.eisai.co.jp/ir/；サイトが自動アクセスを受け付けない（403）：https://www.eisai.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "4543",
    "name": "テルモ",
-   "status": "未確認",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
@@ -708,11 +708,11 @@
   {
    "code": "6592",
    "name": "マブチモーター",
-   "status": "robots.txt が断っている",
+   "status": "未確認",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://secure.mabuchi-motor.co.jp/webapp/form/19220_glcb_8/index.do",
+   "note": "robots.txt が断っている：https://secure.mabuchi-motor.co.jp/webapp/form/19220_glcb_8/index.do",
    "requests": 22,
    "checked": "2026-12-23"
   },
@@ -774,11 +774,11 @@
   {
    "code": "6723",
    "name": "ルネサスエレクトロニクス",
-   "status": "robots.txt が断っている",
+   "status": "未確認",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.renesas.com/ja/support/document-search",
+   "note": "robots.txt が断っている：https://www.renesas.com/ja/support/document-search",
    "requests": 22,
    "checked": "2026-12-23"
   },
