@@ -24,7 +24,7 @@ def main():
     print("\n[42 分割] 記録の件数（もとからの銘柄、2019年まで）")
     raw = pd.read_csv("data_cache_lab/splits.csv", index_col=0, parse_dates=True)
     raw = raw[raw.index <= END].reindex(columns=codes).fillna(0)
-    ev = [(d, c, raw.at[d, c]) for d, c in raw[raw != 0].stack().index]
+    ev = [(d, c, raw.at[d, c]) for c in codes for d in raw.index[raw[c] != 0]]
     bins = lambda r: "併合(<1)" if r < 1 else "1〜1.5未満" if r < 1.5 else "1.5〜10未満" if r < 10 else "10以上"
     rows = []
     for d, c, r in ev:
