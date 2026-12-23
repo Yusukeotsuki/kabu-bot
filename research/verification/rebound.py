@@ -19,7 +19,7 @@ EXITS = {"d5": "5日後", "d10": "10日後", "d20": "20日後", "half20": "半�
 CAUSES = {"ext": "外の原因", "mix": "混ざり", "own": "自社の原因"}
 PRE, LOOK, PEERS, BLACKOUT, WAIT, ROOM = 5, 250, 5, 20, 5, 0.05
 CURVE = (1, 2, 3, 5, 10, 20, 40, 60)
-CHOSEN = None            # dev の結果を見たあとに1つだけ書く（深さ, 買う時点, 売る時点）
+CHOSEN = (-0.15, "A", "full60")   # dev の結果（2026-12-23、t値がいちばん高い1つ）。2020年以降を見る前に書いた
 
 
 def share(R, M, i, j):
@@ -114,6 +114,50 @@ def trades(C, O, days, ev, how, rule, cost):
     return d
 
 
+def tilt(C, M, i, j):
+    """日経平均への反応の強さ（β）が、全銘柄の平均よりどれだけ強いか。急落の5営業日前までの250営業日。"""
+    lo, hi = max(i - PRE + 1 - LOOK, 1), i - PRE + 1
+    R, m = C[lo:hi] / C[lo - 1:hi - 1] - 1, M[lo:hi] / M[lo - 1:hi - 1] - 1
+    ok = ~np.isnan(m)
+    R, m = R[ok], m[ok] - m[ok].mean()
+    good = (~np.isnan(R)).sum(0) >= 200
+    b = np.where(good, np.nansum((R - np.nanmean(np.where(good, R, 0), 0)) * m[:, None], 0) / (m @ m), np.nan)
+    return float(b[j] - np.nanmean(b))
+
+
+def doubts(C, O, M, MO, days, ev, how, rule, cost):
+    """疑いの確認。提案010の5（2019年までの結果を見たあと、2020年以降を見る前に足した）。"""
+    ev = [e for e in ev if e[2] == "ext"]
+    plain = trades(C, O, days, ev, how, rule, cost)
+    adj, late = [], []
+    for i, j, c in ev:
+        t = trades(C, O, days, [(i, j, c)], how, rule, cost)
+        if t.empty:
+            continue
+        k = entry_day(C, i, j, how)
+        x = exit_day(C, i, k, j, rule)
+        a, b = MO[k + 1], MO[x + 1]
+        g = tilt(C, M, i, j)
+        if np.isfinite([a, b, g]).all():
+            t["tilt"], t["ex"], t["ex2"] = g, t["ex"] - g * (b / a - 1), t["ex2"] - g * (b / a - 1)
+            adj.append(t)
+        if x > k + 1 and np.isfinite(O[k + 2, j]):
+            every = O[x + 1] / O[k + 2] - 1
+            u = t.copy()
+            u["ret"] = (1 + every[j]) * (1 - cost) / (1 + cost) - 1
+            u["ret2"] = (1 + every[j]) * (1 - 2 * cost) / (1 + 2 * cost) - 1
+            u["ex"], u["ex2"] = u["ret"] - np.nanmean(every), u["ret2"] - np.nanmean(every)
+            late.append(u)
+    adj = pd.concat(adj) if adj else plain.iloc[:0]
+    q = plain.groupby(pd.PeriodIndex(plain["day"], freq="Q"))["ex"]
+    top = q.mean().sort_values(ascending=False).index[:2]
+    rest = plain[~pd.PeriodIndex(plain["day"], freq="Q").isin(top)]
+    big = q.size().sort_values(ascending=False)
+    rows = [row("そのまま", summary(plain)), row("反応の強さのぶんを引く", summary(adj)), row("買うのが1日遅れた", summary(pd.concat(late) if late else plain.iloc[:0])), row("良い四半期を2つ除く", summary(rest))]
+    note = f"反応の強さ（β）は、全銘柄の平均より平均 {adj['tilt'].mean():+.2f}。" if len(adj) else ""
+    return rows, note + "回数の多い四半期：" + "、".join(f"{k} {v}回（差 {lab.pct(q.mean()[k], 1)}）" for k, v in big.head(4).items())
+
+
 def summary(d):
     if d.empty:
         return dict(n=0, q=lab.stats([]), q2=lab.stats([]))
@@ -181,6 +225,11 @@ def report(panel, mode):
     t = trades(C, O, days, ev[best[0]], best[1], best[2], panel.cost)
     t = t[t["cause"] == "ext"]
     rep.p("年ごと（1回あたりの全銘柄との差。かっこ内は回数）：" + "、".join(f"{y}年 {lab.pct(g['ex'].mean(), 1)}（{len(g)}）" for y, g in t.groupby(t["day"].dt.year)))
+    rep.h("疑いの確認（合否には使わない）")
+    MO = panel.index_opens["^N225"].reindex(days).to_numpy(float)
+    rows, note = doubts(C, O, M, MO, days, ev[best[0]], best[1], best[2], panel.cost)
+    rep.table(HEAD, rows)
+    rep.p(note)
     rep.limit("「外の原因」は値動きからの近似。ニュースや決算は見ていない。会社の価値が変わっていないことは、確かめていない。")
     rep.limit("急落のあとに消えた会社が入っていないので、戻りは良く出る。")
     return rep

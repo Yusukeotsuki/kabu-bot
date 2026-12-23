@@ -55,3 +55,10 @@ def test_costs_and_yardstick():
     t = r.trades(C, O, days, [(5, 0, "ext")], "A", "d5", .002)
     assert t["ret"].iloc[0] == pytest.approx(1.1 * .998 / 1.002 - 1) and t["base"].iloc[0] == pytest.approx(.1 / N)
     assert t["held"].iloc[0] == 5 and t["ex2"].iloc[0] < t["ex"].iloc[0]
+
+
+def test_market_sensitivity_is_measured_against_the_average():
+    g = np.random.default_rng(3)
+    m = g.normal(0, .01, 400)
+    C = 100 * np.exp((m[:, None] * np.r_[2., np.ones(29)] + g.normal(0, .002, (400, 30))).cumsum(0))
+    assert r.tilt(C, 100 * np.exp(m.cumsum()), 390, 0) == pytest.approx(2 - 31 / 30, abs=.06)
