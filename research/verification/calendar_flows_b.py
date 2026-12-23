@@ -216,7 +216,7 @@ def md(head, rows):
 
 def load():
     from kabu import lab, research
-    from kabu.config import load_config
+    from kabu.runner import load_config
     panel = lab.load(load_config(), cutoff=END)                        # 読み込む時に2019年末で切る
     codes = panel.codes("original")
     O, C, V = panel.opens[codes], panel.closes[codes], panel.volumes[codes]
