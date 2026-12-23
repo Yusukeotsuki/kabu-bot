@@ -28,7 +28,24 @@ def judge(text):
             head = part[:row.start()]
             squeezed = re.sub(r"\s", "", head)
             return "営業利益" in re.sub(OTHER, "", squeezed), re.sub(r"^.*?\)", "", squeezed)[-80:], re.sub(r"\s+", " ", row[1])[:90]
-    return None, "", re.sub(r"\s+", " ", text[heads[-1].start():][:260]) if heads else ""
+    # 表が本文と離れて取り出される PDF：「通期」の前後を見る
+    for t in re.finditer(r"通\s*期", text):
+        near = text[max(0, t.start() - 330):t.start() + 330]
+        head = re.sub(r"\s", "", near)
+        if len(re.findall(r"\d{1,3}(?:,\d{3})+", text[t.start():t.start() + 330])) >= 3 and re.search(r"(売上|収益|収入)", head) and "1株" in head:
+            return "営業利益" in re.sub(OTHER, "", head), head[-200:-60], re.sub(r"\s+", " ", text[t.start():t.start() + 120])
+    return None, "", re.sub(r"\s+", " ", text[heads[-1].start():][:200]) if heads else ""
+
+
+def layout(reader):
+    """紙面の並びのまま取り出す（ふつうの取り出しで表が見つからないとき）。"""
+    out = []
+    for p in reader.pages[:3]:
+        try:
+            out.append(p.extract_text(extraction_mode="layout") or "")
+        except Exception:
+            out.append("")
+    return re.sub(r"\s+", " ", m.norm(" ".join(out)))
 
 
 def one(r):
@@ -41,6 +58,8 @@ def one(r):
         reader.decrypt("")
     text = re.sub(r"\s+", " ", m.norm(" ".join((p.extract_text() or "") for p in reader.pages[:3])))
     op, head, row = judge(text)
+    if op is None:
+        op, head, row = judge(layout(reader))
     return dict(code=r["code"], name=r["name"], op=op, head=head), row
 
 
