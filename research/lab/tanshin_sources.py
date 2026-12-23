@@ -44,22 +44,31 @@ class Host:
     """サイトごとに1つ。robots.txt と、間隔を守る。"""
 
     def __init__(self, name):
-        self.lock, self.last, self.rules, self.gap, self.name = threading.Lock(), 0.0, None, 3.0, name
+        self.lock, self.last, self.rules, self.gap, self.name, self.why = threading.Lock(), 0.0, None, 3.0, name, ""
 
     def get(self, url):
         from protego import Protego
         with self.lock:
             if self.rules is None:
-                try:
-                    r = requests.get(f"https://{self.name}/robots.txt", headers={"User-Agent": UA}, timeout=15)
-                    text = "User-agent: *\nDisallow: /" if r.status_code in (401, 403) else "" if r.status_code >= 400 else r.text
-                except requests.RequestException:
-                    text = "User-agent: *\nDisallow: /"                    # 読めないときは、取らない側に倒す
+                text = "User-agent: *\nDisallow: /"                        # 読めないときは、取らない側に倒す
+                for _ in range(2):
+                    try:
+                        r = requests.get(f"https://{self.name}/robots.txt", headers={"User-Agent": UA}, timeout=30)
+                    except requests.RequestException as e:
+                        self.why = f"つながらない（{type(e).__name__}）"
+                        time.sleep(5)
+                        continue
+                    self.why = "robots.txt が断っている"
+                    if r.status_code in (401, 403, 429) or r.status_code >= 500:
+                        self.why = f"サイトが自動アクセスを受け付けない（{r.status_code}）"
+                    else:
+                        text = "" if r.status_code >= 400 else r.text
+                    break
                 self.rules = Protego.parse(text)
                 self.gap = max(3.0, min(float(self.rules.crawl_delay(UA) or 0), 30.0))
                 self.last = time.monotonic()
             if not self.rules.can_fetch(url, UA):
-                return "robots", None
+                return self.why, None
             time.sleep(max(0.0, self.gap - (time.monotonic() - self.last)))
             try:
                 r = requests.get(url, headers={"User-Agent": UA, "Accept-Language": "ja"}, timeout=30)
@@ -141,6 +150,7 @@ def explore(code, name, seed):
     root = ".".join(urlsplit(seed).netloc.split(".")[-3:])
     home = f"https://{urlsplit(seed).netloc}/"
     tried_home = False
+    trail = []
     while n < MAX_REQ and time.monotonic() - t0 < SECONDS:
         good = sorted(found.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))
         if queue and not (good and good[0][1][0] >= 2 and (not queue or max(q[0] for q in queue) < 9)):
@@ -153,7 +163,9 @@ def explore(code, name, seed):
             elif "html" in r.headers.get("Content-Type", "html"):
                 if r.encoding is None or r.encoding.lower() == "iso-8859-1":
                     r.encoding = r.apparent_encoding
-                for href, text, around in links(r.text, r.url):
+                ls = links(r.text, r.url)
+                trail.append((r.url, len(r.text), len(ls), sum(is_pdf(x[0]) for x in ls), ".pdf" in r.text, re.findall(r'src="([^"]*(?:eir|irp|xj|pronexus|irnews|ir[-_])[^"]*)"', r.text)[:3], [(x[0][-70:], x[1][:25]) for x in ls if re.search("短信|決算|業績|ライブラリ", x[1])][:7]))
+                for href, text, around in ls:
                     if is_pdf(href):
                         s = pdf_score(href, text, around)
                         if s and href not in found:
@@ -196,10 +208,16 @@ def explore(code, name, seed):
         res.update(best, status="確認済み")
     else:
         res["page"] = next((v[2] for _, v in sorted(found.items(), key=lambda kv: -kv[1][0])), None)
-        if any(x.startswith("robots") for x in notes) and not found:
-            res["status"] = "robots.txt が断っている"
+        why = next((x for x in notes if x.startswith(("robots", "つながらない", "サイトが", "403", "429"))), "")
+        if why and not found and len(notes) == n:                          # 1ページも読めなかった
+            res["status"] = "この経路では読めない"
     res["note"] = "" if best else "；".join(dict.fromkeys(notes))[:220] or ("短信の PDF のリンクが見つからない" if not found else "")
     res["requests"] = n
+    if "くわしく" in sys.argv:
+        with lock:
+            print("■", code, name, res["status"], notes[:3])
+            for t in trail[:7]:
+                print("  ", *t)
     return res
 
 
@@ -207,7 +225,7 @@ def main():
     seeds = {r["code"]: r["url"] for r in csv.DictReader(open(BASE / "seeds.csv", encoding="utf-8"))}
     names = {r["code"]: r["name"] for r in csv.DictReader(open("universe.csv", encoding="utf-8"))}
     old = {r["code"]: r for r in json.loads(OUT.read_text(encoding="utf-8"))["companies"]} if OUT.exists() else {}
-    args = sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "くわしく"]
     todo = [c for c in names if c in seeds and (not args or c in args or ("未確認" in args and old.get(c, {}).get("status") != "確認済み"))]
     with ThreadPoolExecutor(16) as ex:
         new = {r["code"]: r for r in ex.map(lambda c: explore(c, names[c], seeds[c]), todo)}
