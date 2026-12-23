@@ -9,7 +9,7 @@
    "pdf": "https://www.inpex.com/ir/library/upload/result20261112.pdf",
    "period": "2026年12月期 第3四半期",
    "note": "",
-   "requests": 3,
+   "requests": 4,
    "checked": "2026-12-23"
   },
   {
@@ -26,11 +26,11 @@
   {
    "code": "1928",
    "name": "積水ハウス",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.sekisuihouse.co.jp/company/financial/；robots：https://www.sekisuihouse.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.sekisuihouse.co.jp/company/financial/；サイトが自動アクセスを受け付けない（403）：https://www.sekisuihouse.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -59,12 +59,13 @@
   {
    "code": "2503",
    "name": "キリンHD",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "status": "確認済み",
+   "page": "https://www.kirinholdings.com/jp/investors/library/financial_results/",
+   "pdf": "https://pdf.irpocket.com/C2503/xoA3/DnNg/T0Q6/A8FV.pdf",
+   "period": "2026年12月期 第3四半期",
+   "note": "",
+   "requests": 26,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -74,18 +75,18 @@
    "page": "https://www.ajinomoto.co.jp/company/jp/ir/library/result.html",
    "pdf": null,
    "period": null,
-   "note": "PDF robots",
-   "requests": 8,
+   "note": "PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）；PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）",
+   "requests": 16,
    "checked": "2026-12-23"
   },
   {
    "code": "2914",
    "name": "日本たばこ産業",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.jti.co.jp/investors/；robots：https://www.jti.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.jti.co.jp/investors/；サイトが自動アクセスを受け付けない（403）：https://www.jti.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -125,34 +126,35 @@
   {
    "code": "3443",
    "name": "川田テクノロジーズ",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.kawadatechnologies.co.jp/ir/；robots：https://www.kawadatechnologies.co.jp/",
+   "note": "つながらない（SSLError）：https://www.kawadatechnologies.co.jp/ir/；つながらない（SSLError）：https://www.kawadatechnologies.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "3444",
    "name": "菊池製作所",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.kikuchiseisakusho.co.jp/ir/；robots：https://www.kikuchiseisakusho.co.jp/",
+   "note": "つながらない（ConnectTimeout）：https://www.kikuchiseisakusho.co.jp/ir/；つながらない（ConnectTimeout）：https://www.kikuchiseisakusho.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "3659",
    "name": "ネクソン",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 1,
+   "status": "確認済み",
+   "page": "https://www.nexon.co.jp:443/ir/",
+   "pdf": "https://pdf.irpocket.com/C3659/xoA3/DnNg/CsIh/I0NW.pdf",
+   "period": "2026年12月期 第3四半期",
+   "note": "",
+   "requests": 13,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -180,11 +182,11 @@
   {
    "code": "4188",
    "name": "三菱ケミカルグループ",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.mcgc.com/ir/；robots：https://www.mcgc.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.mcgc.com/ir/；サイトが自動アクセスを受け付けない（403）：https://www.mcgc.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -195,8 +197,8 @@
    "page": "https://ir.nri.com/jp/ir.html",
    "pdf": null,
    "period": null,
-   "note": "PDF robots",
-   "requests": 8,
+   "note": "PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）；PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）",
+   "requests": 16,
    "checked": "2026-12-23"
   },
   {
@@ -206,8 +208,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 31,
    "checked": "2026-12-23"
   },
   {
@@ -217,8 +219,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "404：https://www.kudan.io/jp/investors/",
-   "requests": 22,
+   "note": "404：https://www.kudan.io/jp/investors/；PDF（contents.xj-storage.jp）robots.txt が断っている",
+   "requests": 27,
    "checked": "2026-12-23"
   },
   {
@@ -316,29 +318,29 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 31,
    "checked": "2026-12-23"
   },
   {
    "code": "4661",
    "name": "オリエンタルランド",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.olc.co.jp/ja/ir.html；robots：https://www.olc.co.jp/",
+   "note": "つながらない（ReadTimeout）：https://www.olc.co.jp/ja/ir.html；つながらない（ReadTimeout）：https://www.olc.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "4689",
    "name": "LINEヤフー",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.lycorp.co.jp/ja/ir/；robots：https://www.lycorp.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.lycorp.co.jp/ja/ir/；サイトが自動アクセスを受け付けない（403）：https://www.lycorp.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -349,8 +351,8 @@
    "page": "https://www.trendmicro.com/ja_jp/about/investor-relations.html",
    "pdf": null,
    "period": null,
-   "note": "PDF robots",
-   "requests": 2,
+   "note": "PDF（www.trendmicro.com）robots.txt が断っている",
+   "requests": 3,
    "checked": "2026-12-23"
   },
   {
@@ -380,10 +382,11 @@
    "name": "資生堂",
    "status": "確認済み",
    "page": "https://corp.shiseido.com/jp/ir/library/tanshin/",
-   "pdf": "https://corp.shiseido.com/jp/ir/pdf/ir20260210_241.pdf",
-   "period": "2025年12月期 通期",
+   "pdf": "https://corp.shiseido.com/jp/ir/pdf/ir20261110_306.pdf",
+   "period": "2026年12月期 第3四半期",
    "note": "",
-   "requests": 8,
+   "requests": 11,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -393,8 +396,8 @@
    "page": "https://www.hd.eneos.co.jp/ir/library/statement/jx/",
    "pdf": null,
    "period": null,
-   "note": "短信でないか、証券コードが違う PDF",
-   "requests": 11,
+   "note": "短信でないか、証券コードが違う PDF；PDF（ssl4.eir-parts.net）robots.txt が断っている；短信でないか、証券コードが違う PDF",
+   "requests": 20,
    "checked": "2026-12-23"
   },
   {
@@ -435,10 +438,10 @@
    "name": "住友金属鉱山",
    "status": "確認済み",
    "page": "https://www.smm.co.jp/ir/",
-   "pdf": "https://www.smm.co.jp/ir/library/results/pdf/2026/20260810.pdf",
-   "period": "2027年3月期 第1四半期",
+   "pdf": "https://www.smm.co.jp/ir/library/results/pdf/2026/20261110.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 4,
+   "requests": 5,
    "checked": "2026-12-23"
   },
   {
@@ -503,8 +506,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（files.japanpost.jp）サイトが自動アクセスを受け付けない（403）",
+   "requests": 27,
    "checked": "2026-12-23"
   },
   {
@@ -525,19 +528,19 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（contents.xj-storage.jp）robots.txt が断っている",
+   "requests": 31,
    "checked": "2026-12-23"
   },
   {
    "code": "6301",
    "name": "小松製作所",
    "status": "未確認",
-   "page": null,
+   "page": "https://ir.komatsu.com/ja-jp/ir/library/financial.html",
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 3,
+   "note": "PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）；PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）",
+   "requests": 14,
    "checked": "2026-12-23"
   },
   {
@@ -547,8 +550,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 28,
    "checked": "2026-12-23"
   },
   {
@@ -559,7 +562,7 @@
    "pdf": null,
    "period": null,
    "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "requests": 25,
    "checked": "2026-12-23"
   },
   {
@@ -587,12 +590,13 @@
   {
    "code": "6383",
    "name": "ダイフク",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "status": "確認済み",
+   "page": "https://www.daifuku.com/jp/ir/library/results/",
+   "pdf": "https://azcms.ir-service.net/DATA/6383/ir/140120261111572854.pdf",
+   "period": "2026年12月期 第3四半期",
+   "note": "",
+   "requests": 27,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -602,14 +606,14 @@
    "page": "https://www.nsk.com/jp-ja/company/investors/financial-announcements/",
    "pdf": null,
    "period": null,
-   "note": "404：https://www.nsk.com/jp-ja/investors/；文字を取り出せない PDF；取り出し禁止かパスワードつき",
-   "requests": 11,
+   "note": "文字を取り出せない PDF；取り出し禁止かパスワードつき；文字を取り出せない PDF；取り出し禁止かパスワードつき",
+   "requests": 14,
    "checked": "2026-12-23"
   },
   {
    "code": "6472",
    "name": "NTN",
-   "status": "未確認",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
@@ -647,17 +651,17 @@
    "pdf": "https://www.minebeamitsumi.com:443/investors/disclosure/earning/2027/__icsFiles/afieldfile/2026/11/06/e2027_q2_tanshin.pdf",
    "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 2,
+   "requests": 6,
    "checked": "2026-12-23"
   },
   {
    "code": "6481",
    "name": "THK",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.thk.com/jp/ja/ir/；robots：https://www.thk.com/",
+   "note": "サイトが自動アクセスを受け付けない（503）：https://www.thk.com/jp/ja/ir/；サイトが自動アクセスを受け付けない（503）：https://www.thk.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -667,7 +671,7 @@
    "status": "確認済み",
    "page": "https://www.hitachi.com/ja-jp/ir/",
    "pdf": "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/files/2026/10/1028/2026_2Q.pdf",
-   "period": "2027年3月期 中間期",
+   "period": "2027年3月期 第2四半期",
    "note": "",
    "requests": 2,
    "checked": "2026-12-23"
@@ -676,11 +680,11 @@
    "code": "6503",
    "name": "三菱電機",
    "status": "確認済み",
-   "page": "https://www.mitsubishielectric.co.jp/ja/pr/2026/0731_co/",
-   "pdf": "https://www.mitsubishielectric.co.jp/ja/pr/2026/pdf/0731_co1.pdf",
-   "period": "2027年3月期 第1四半期",
+   "page": "https://www.mitsubishielectric.co.jp/ja/pr/2026/1030_co1/",
+   "pdf": "https://www.mitsubishielectric.co.jp/ja/pr/2026/pdf/1030_co1-1.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 6,
+   "requests": 7,
    "checked": "2026-12-23"
   },
   {
@@ -712,8 +716,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots.txt が断っている：https://secure.mabuchi-motor.co.jp/webapp/form/19220_glcb_8/index.do",
-   "requests": 22,
+   "note": "robots.txt が断っている：https://secure.mabuchi-motor.co.jp/webapp/form/19220_glcb_8/index.do；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 31,
    "checked": "2026-12-23"
   },
   {
@@ -730,11 +734,11 @@
   {
    "code": "6645",
    "name": "オムロン",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.omron.com/jp/ja/ir/；robots：https://www.omron.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.omron.com/jp/ja/ir/；サイトが自動アクセスを受け付けない（403）：https://www.omron.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -752,22 +756,22 @@
   {
    "code": "6701",
    "name": "NEC",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://jpn.nec.com/ir/；robots：https://jpn.nec.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://jpn.nec.com/ir/；サイトが自動アクセスを受け付けない（403）：https://jpn.nec.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "6702",
    "name": "富士通",
-   "status": "未確認",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "429：https://global.fujitsu/ja-jp/ir；429：https://global.fujitsu/",
+   "note": "サイトが自動アクセスを受け付けない（429）：https://global.fujitsu/ja-jp/ir；サイトが自動アクセスを受け付けない（429）：https://global.fujitsu/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -779,50 +783,50 @@
    "pdf": null,
    "period": null,
    "note": "robots.txt が断っている：https://www.renesas.com/ja/support/document-search",
-   "requests": 22,
+   "requests": 25,
    "checked": "2026-12-23"
   },
   {
    "code": "6752",
    "name": "パナソニックHD",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://holdings.panasonic/jp/corporate/investors.html；robots：https://holdings.panasonic/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://holdings.panasonic/jp/corporate/investors.html；サイトが自動アクセスを受け付けない（403）：https://holdings.panasonic/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "6758",
    "name": "ソニーグループ",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.sony.com/ja/SonyInfo/IR/；robots：https://www.sony.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.sony.com/ja/SonyInfo/IR/；サイトが自動アクセスを受け付けない（403）：https://www.sony.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "6762",
    "name": "TDK",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.tdk.com/ja/ir/index.html；robots：https://www.tdk.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.tdk.com/ja/ir/index.html；サイトが自動アクセスを受け付けない（403）：https://www.tdk.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "6807",
    "name": "日本航空電子工業",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.jae.com/ir/；robots：https://www.jae.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.jae.com/ir/；サイトが自動アクセスを受け付けない（403）：https://www.jae.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -855,7 +859,7 @@
    "page": "https://www.keyence.co.jp/investor/",
    "pdf": null,
    "period": null,
-   "note": "404：https://www.keyence.co.jp/company/ir/；取り出し禁止かパスワードつき",
+   "note": "取り出し禁止かパスワードつき；取り出し禁止かパスワードつき",
    "requests": 16,
    "checked": "2026-12-23"
   },
@@ -866,18 +870,18 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（contents.xj-storage.jp）robots.txt が断っている",
+   "requests": 27,
    "checked": "2026-12-23"
   },
   {
    "code": "6902",
    "name": "デンソー",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.denso.com/jp/ja/about-us/investors/；robots：https://www.denso.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.denso.com/jp/ja/about-us/investors/；サイトが自動アクセスを受け付けない（403）：https://www.denso.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -888,8 +892,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "404：https://www.optexgroup.co.jp/ir/",
-   "requests": 16,
+   "note": "404：https://www.optexgroup.co.jp/ir/；PDF（contents.xj-storage.jp）robots.txt が断っている",
+   "requests": 22,
    "checked": "2026-12-23"
   },
   {
@@ -899,8 +903,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 26,
    "checked": "2026-12-23"
   },
   {
@@ -933,17 +937,17 @@
    "pdf": null,
    "period": null,
    "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "requests": 25,
    "checked": "2026-12-23"
   },
   {
    "code": "6988",
    "name": "日東電工",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.nitto.com/jp/ja/ir/；robots：https://www.nitto.com/",
+   "note": "つながらない（ReadTimeout）：https://www.nitto.com/jp/ja/ir/；つながらない（ReadTimeout）：https://www.nitto.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -983,12 +987,13 @@
   {
    "code": "7181",
    "name": "かんぽ生命保険",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "status": "確認済み",
+   "page": "https://www.jp-life.japanpost.jp/IR/library/result.html",
+   "pdf": "https://pdf.irpocket.com/C7181/xoA3/Laiu/bz3D/ZIVv.pdf",
+   "period": "2027年3月期 第2四半期",
+   "note": "",
+   "requests": 26,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -998,8 +1003,8 @@
    "page": "https://www.jp-bank.japanpost.jp/ir/ir_index.html",
    "pdf": null,
    "period": null,
-   "note": "PDF robots",
-   "requests": 3,
+   "note": "PDF（ssl4.eir-parts.net）robots.txt が断っている；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 7,
    "checked": "2026-12-23"
   },
   {
@@ -1007,21 +1012,21 @@
    "name": "日産自動車",
    "status": "確認済み",
    "page": "https://www.nissan-global.com/JP/IR/FINANCIAL_RESULTS/",
-   "pdf": "https://www.nissan-global.com/JP/IR/FINANCIAL_RESULTS/ASSETS/DATA/2026/20261st_financialresult_172_j.pdf",
-   "period": "2027年3月期 第1四半期",
+   "pdf": "https://www.nissan-global.com/JP/IR/FINANCIAL_RESULTS/ASSETS/DATA/2026/20262nd_financialresult_488_j.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 3,
+   "requests": 4,
    "checked": "2026-12-23"
   },
   {
    "code": "7203",
    "name": "トヨタ自動車",
    "status": "確認済み",
-   "page": "https://global.toyota/jp/ir/financial-results/archives/01.html",
-   "pdf": "https://global.toyota/pages/global_toyota/ir/financial-results/archives/jp/20070509_tansin.pdf",
-   "period": null,
+   "page": "https://global.toyota/jp/ir/financial-results/",
+   "pdf": "https://global.toyota/pages/global_toyota/ir/financial-results/2027_2q_summary_jp.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 11,
+   "requests": 3,
    "checked": "2026-12-23"
   },
   {
@@ -1038,12 +1043,12 @@
   {
    "code": "7240",
    "name": "NOK",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 2,
+   "status": "古い期だけ",
+   "page": "https://www.nokgrp.com/ir/library/archive/",
+   "pdf": "https://www.nokgrp.com/ir/assets/images/library/archive/nok/2026/kessan_tanshin/202703_q1_kessan.pdf",
+   "period": "2027年3月期 第1四半期",
+   "note": "短信でないか、証券コードが違う PDF；PDF（ssl4.eir-parts.net）robots.txt が断っている；短信でないか、証券コードが違う PDF",
+   "requests": 18,
    "checked": "2026-12-23"
   },
   {
@@ -1098,7 +1103,7 @@
    "pdf": null,
    "period": null,
    "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "requests": 25,
    "checked": "2026-12-23"
   },
   {
@@ -1108,8 +1113,8 @@
    "page": "https://www.hoya.com/investor/",
    "pdf": null,
    "period": null,
-   "note": "PDF robots",
-   "requests": 2,
+   "note": "PDF（ssl4.eir-parts.net）robots.txt が断っている；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 4,
    "checked": "2026-12-23"
   },
   {
@@ -1129,7 +1134,7 @@
    "status": "確認済み",
    "page": "https://jp.ricoh.com/IR/library/financial-results",
    "pdf": "https://jp.ricoh.com/-/media/Ricoh/Sites/jp_ricoh/IR/financial_results/r08_3/pdf/q2_report.pdf?rev=ceae8b39b58f416397cd88ff39008e9f&sc_lang=ja-JP",
-   "period": "2027年3月期 通期",
+   "period": "2027年3月期 第2四半期",
    "note": "",
    "requests": 23,
    "checked": "2026-12-23"
@@ -1174,8 +1179,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 27,
    "checked": "2026-12-23"
   },
   {
@@ -1214,11 +1219,11 @@
   {
    "code": "8058",
    "name": "三菱商事",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.mitsubishicorp.com/jp/ja/ir/；robots：https://www.mitsubishicorp.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.mitsubishicorp.com/jp/ja/ir/；サイトが自動アクセスを受け付けない（403）：https://www.mitsubishicorp.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -1229,8 +1234,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 31,
    "checked": "2026-12-23"
   },
   {
@@ -1247,11 +1252,11 @@
   {
    "code": "8308",
    "name": "りそなHD",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.resona-gr.co.jp/holdings/investors/；robots：https://www.resona-gr.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.resona-gr.co.jp/holdings/investors/；サイトが自動アクセスを受け付けない（403）：https://www.resona-gr.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -1271,20 +1276,20 @@
    "name": "三井住友フィナンシャルG",
    "status": "確認済み",
    "page": "https://www.smfg.co.jp/investor/financial/latest_statement.html",
-   "pdf": "https://www.smfg.co.jp/investor/financial/latest_statement/2027_3/2027_1q_01.pdf",
-   "period": "2027年3月期 第1四半期",
+   "pdf": "https://www.smfg.co.jp/investor/financial/latest_statement/2027_3/2027_2q_01.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 6,
+   "requests": 7,
    "checked": "2026-12-23"
   },
   {
    "code": "8411",
    "name": "みずほフィナンシャルG",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.mizuho-fg.co.jp/investors/index.html；robots：https://www.mizuho-fg.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.mizuho-fg.co.jp/investors/index.html；サイトが自動アクセスを受け付けない（403）：https://www.mizuho-fg.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -1302,18 +1307,18 @@
   {
    "code": "8604",
    "name": "野村HD",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.nomuraholdings.com/jp/investor/；robots：https://www.nomuraholdings.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.nomuraholdings.com/jp/investor/；サイトが自動アクセスを受け付けない（403）：https://www.nomuraholdings.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "8630",
    "name": "SOMPO HD",
-   "status": "未確認",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
@@ -1335,34 +1340,35 @@
   {
    "code": "8725",
    "name": "MS&ADインシュアランスG",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.ms-ad-hd.com/ja/ir.html；robots：https://www.ms-ad-hd.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.ms-ad-hd.com/ja/ir.html；サイトが自動アクセスを受け付けない（403）：https://www.ms-ad-hd.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
   {
    "code": "8750",
    "name": "第一生命HD",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "404：https://www.dai-ichi-life-hd.com/investor/index.html",
-   "requests": 3,
+   "status": "確認済み",
+   "page": "https://www.daiichilife-group.com/investor/library/earning/",
+   "pdf": "https://www.daiichilife-group.com/investor/library/earning/pdf/2026/2026_hanki_001.pdf",
+   "period": "2027年3月期 第2四半期",
+   "note": "",
+   "requests": 4,
    "checked": "2026-12-23"
   },
   {
    "code": "8766",
    "name": "東京海上HD",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "status": "確認済み",
+   "page": "https://www.tokiomarinehd.com/ir/event/presentation/",
+   "pdf": "https://www.tokiomarinehd.com/ir/event/presentation/2026/gi58a80000006boj-att/2Q_FY2026_Summary_Report_j.pdf",
+   "period": "2027年3月期 第2四半期",
+   "note": "",
+   "requests": 26,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -1381,20 +1387,20 @@
    "name": "三菱地所",
    "status": "確認済み",
    "page": "https://www.mec.co.jp/ir/library/",
-   "pdf": "https://www.mec.co.jp/ir/library/2027/1Q/summary_2026_1.pdf",
-   "period": "2027年3月期 第1四半期",
+   "pdf": "https://www.mec.co.jp/ir/library/2027/2Q/summary_2026_2.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 3,
+   "requests": 5,
    "checked": "2026-12-23"
   },
   {
    "code": "9020",
    "name": "東日本旅客鉄道",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.jreast.co.jp/company/ir/；robots：https://www.jreast.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.jreast.co.jp/company/ir/；サイトが自動アクセスを受け付けない（403）：https://www.jreast.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -1403,10 +1409,10 @@
    "name": "西日本旅客鉄道",
    "status": "確認済み",
    "page": "https://www.westjr.co.jp/company/ir/library/",
-   "pdf": "https://www.westjr.co.jp/company/ir/financial/pdf/27/01.pdf",
-   "period": "2027年3月期 第1四半期",
+   "pdf": "https://www.westjr.co.jp/company/ir/financial/pdf/27/03.pdf",
+   "period": "2027年3月期 第2四半期",
    "note": "",
-   "requests": 4,
+   "requests": 5,
    "checked": "2026-12-23"
   },
   {
@@ -1416,8 +1422,8 @@
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 22,
+   "note": "短信の PDF のリンクが見つからない；PDF（ssl4.eir-parts.net）robots.txt が断っている",
+   "requests": 27,
    "checked": "2026-12-23"
   },
   {
@@ -1449,18 +1455,18 @@
    "page": "https://www.kline.co.jp/ja/ir/library/result.html",
    "pdf": null,
    "period": null,
-   "note": "PDF robots",
-   "requests": 8,
+   "note": "PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）；PDF（data.swcms.net）サイトが自動アクセスを受け付けない（403）",
+   "requests": 16,
    "checked": "2026-12-23"
   },
   {
    "code": "9201",
    "name": "日本航空",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.jal.com/ja/investor/；robots：https://www.jal.com/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.jal.com/ja/investor/；サイトが自動アクセスを受け付けない（403）：https://www.jal.com/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -1472,7 +1478,7 @@
    "pdf": null,
    "period": null,
    "note": "短信の PDF のリンクが見つからない",
-   "requests": 2,
+   "requests": 4,
    "checked": "2026-12-23"
   },
   {
@@ -1500,12 +1506,13 @@
   {
    "code": "9434",
    "name": "ソフトバンク",
-   "status": "未確認",
-   "page": "https://www.softbank.jp/corp/ir/documents/archives/ym_ea_results/",
-   "pdf": null,
-   "period": null,
-   "note": "短信でないか、証券コードが違う PDF；文字を取り出せない PDF",
-   "requests": 20,
+   "status": "確認済み",
+   "page": "https://www.softbank.jp/corp/ir/documents/financial_reports/",
+   "pdf": "https://www.softbank.jp/corp/set/data/ir/documents/financial_reports/fy2026/pdf/sbkk_financial_report_20261109.pdf?202611_01",
+   "period": "2027年3月期 第2四半期",
+   "note": "",
+   "requests": 26,
+   "browser": true,
    "checked": "2026-12-23"
   },
   {
@@ -1522,11 +1529,11 @@
   {
    "code": "9503",
    "name": "関西電力",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.kepco.co.jp/ir/index.html；robots：https://www.kepco.co.jp/",
+   "note": "サイトが自動アクセスを受け付けない（403）：https://www.kepco.co.jp/ir/index.html；サイトが自動アクセスを受け付けない（403）：https://www.kepco.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
@@ -1555,11 +1562,11 @@
   {
    "code": "9843",
    "name": "ニトリHD",
-   "status": "robots.txt が断っている",
+   "status": "この経路では読めない",
    "page": null,
    "pdf": null,
    "period": null,
-   "note": "robots：https://www.nitorihd.co.jp/ir/；robots：https://www.nitorihd.co.jp/",
+   "note": "つながらない（ReadTimeout）：https://www.nitorihd.co.jp/ir/；つながらない（ReadTimeout）：https://www.nitorihd.co.jp/",
    "requests": 2,
    "checked": "2026-12-23"
   },
