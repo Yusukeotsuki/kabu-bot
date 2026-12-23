@@ -48,11 +48,25 @@ def layout(reader):
     return re.sub(r"\s+", " ", m.norm(" ".join(out)))
 
 
+def lines(reader):
+    """目で確かめる用：業績予想の見出しから、通期の行までを、紙面の並びで。画面に出すだけで、残さない。"""
+    for p in reader.pages[:3]:
+        try:
+            ls = [re.sub(r"\s+", " ", m.norm(x)).strip() for x in (p.extract_text(extraction_mode="layout") or "").splitlines()]
+        except Exception:
+            continue
+        ls = [x for x in ls if x]
+        for i, x in enumerate(ls):
+            if re.match(r"(\d{4}年\d+月期)?\s*通\s*期\s*[\d△(-]", x):
+                return " ⏎ ".join(ls[max(0, i - 6):i + 1])
+    return ""
+
+
 def one(r):
     from pypdf import PdfReader
     state, res = m.fetch(r["pdf"])
     if res is None:
-        return dict(code=r["code"], name=r["name"], op=None, note=state), ""
+        return dict(code=r["code"], name=r["name"], op=None, note=state), ("",)
     reader = PdfReader(io.BytesIO(res.content))
     if reader.is_encrypted:
         reader.decrypt("")
@@ -60,7 +74,7 @@ def one(r):
     op, head, row = judge(text)
     if op is None:
         op, head, row = judge(layout(reader))
-    return dict(code=r["code"], name=r["name"], op=op, head=head), row
+    return dict(code=r["code"], name=r["name"], op=op, head=head), (row, lines(reader))
 
 
 def main():
@@ -71,7 +85,7 @@ def main():
         out = list(ex.map(one, rows))
     OUT.write_text(json.dumps(dict(about="通期の営業利益の会社予想が短信の1〜3枚目にあるか。op_guidance.py が作る", companies=[x for x, _ in out]), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for x, row in out:
-        print(x["code"], x["name"], {True: "あり", False: "なし", None: "不明"}[x["op"]], "｜", x.get("head", x.get("note")), "｜", row)
+        print(x["code"], x["name"], {True: "あり", False: "なし", None: "不明"}[x["op"]], "｜", x.get("head", x.get("note"))[-60:], "｜", *row)
 
 
 if __name__ == "__main__":
