@@ -92,6 +92,6 @@ actuals.json は未発表時は空配列。以下は架空の1件。初回発表
 
 実行（Claude の場合）：
 ```sh
-python -m research.earnings.valuation record 入力.json --folder research/earnings/records/op-v2/forecasts   # 判定日の16時〜翌9時。そのあと main にコミット
+python -m research.earnings.valuation record 入力.json --folder research/earnings/records/op-v2/claude   # 決算の発表から7日以内。そのあと main にコミット
 tools/lab.sh research/lab/op_forecast.py                                                                   # 実際の株価と、コミットの時刻で採点
 ```

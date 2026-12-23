@@ -6,6 +6,11 @@
 - 推定株価の入力（close・shares・net_claims・multiple）は任意。利益の予測だけでも記録・採点できる。
 - 比べる相手に、資料を読まなくても作れる機械的な予測 naive（累計の進み具合を前年と同じ割合で伸ばす）を足した。
 - 採点に、向きの的中、誤差の割合の中央値、符号つきの誤差、上振れの見込みと値動きの関係を足した。
+
+2026-12-23 Claude が、記録0件のうちに改めた（議論005 の Codex の回答、F-035、F-038）。決まりは records/op-v2/README.md。
+- 比べる相手に、一律の補正 flat（会社予想 × 固定の係数）と、「毎回、会社予想を上回る」と答える相手を足した。向きの50%の基準はやめた。
+- 主な判定は、同じ会社どうしで誤差が小さかった回数（judge）。合格・上乗せなし・保留の3つに分ける。
+- 推定株価を入れない記録は、決算の発表から7日以内ならいつでも書ける。使ってよい資料は、発表の日までに出たものだけ。
 """
 import argparse
 import hashlib
@@ -24,7 +29,13 @@ from .common import JST, check_time, clean_prices, digest, encode, local_path, n
 HORIZON = 60
 INDEX = "1306"
 REFERENCES = ("company", "consensus", "prior")      # 入力する比較先
-COMPARED = (*REFERENCES, "naive")                    # 採点する比較先（naive は入力から計算する）
+COMPARED = (*REFERENCES, "flat", "naive")            # 採点する比較先（flat と naive は入力から計算する）
+RIVALS = ("company", "flat", "naive")                # 判定で、3つとも勝たなければならない相手
+FLAT_FACTOR = 1.02                                   # 一律の補正の係数。決め方は README、計算は guidance_link.calibrate
+FORECAST_DAYS = 7                                    # 決算の発表から、予測を書いてよい日数（暦の日）
+CLOSE_DAYS = 91                                      # 期末からこの日数がたてば、実績の出ない会社があっても判定する
+MIN_TARGETS = 0.8                                    # 対象の会社のうち、この割合を予測していなければ、判定しない（選り好みを防ぐ）
+ALPHA = 0.05
 VALUATION_KEYS = ("close", "shares", "net_claims", "multiple")
 VERSION = "op-v2"
 MIN_PRICED = 0.9                                     # 両端の価格がある銘柄がこの割合を下回る日は、値動きを採点しない
@@ -75,8 +86,22 @@ def naive(x):
 def references(x):
     """比較先 → 営業利益の予測（なければ None）。"""
     out = {k: x.get(k) for k in REFERENCES}
+    out["flat"] = x["company"] * FLAT_FACTOR if x.get("company") is not None and x["company"] > 0 else None
     out["naive"] = naive(x)
     return out
+
+
+def check_window(day, now, stocks):
+    """記録してよい時刻か。推定株価（判定日の終値を使う）があれば16時〜翌朝9時。なければ、その日のうちで、発表から7日以内。"""
+    if any(has_valuation(x) for x in stocks.values()):
+        check_time(day, now)
+        return
+    require(now.astimezone(JST).date() == pd.Timestamp(day).date(), "判定日と、記録した日が違います")
+    for x in stocks.values():
+        out = datetime.fromisoformat(x["sources"]["financials"]["published_at"]).astimezone(JST).date()
+        require(now.astimezone(JST).date() <= out + timedelta(days=FORECAST_DAYS), "決算の発表から7日を過ぎています")
+        require(all(datetime.fromisoformat(s["published_at"]).astimezone(JST).date() <= out for s in x["sources"].values()),
+                "発表の日より後に出た資料は使えません")
 
 
 def sample(codes, seed, day, limit):
@@ -107,11 +132,12 @@ def record(folder, packet, universe, now, public=False):
     """public=True は、公開リポジトリに置く記録。コンセンサスの数字は入れられない。"""
     day = date.fromisoformat(packet["day"])
     require(packet["day"] == day.isoformat(), "日付は YYYY-MM-DD 形式")
-    check_time(day, now)
     names = sorted(set(universe) - {INDEX})
     stocks = packet["stocks"]
     require(nonempty(packet["model"]) and nonempty(packet["protocol"]) and names
             and isinstance(stocks, dict) and stocks and set(stocks) <= set(names), "対象または版が不正です")
+    require(all("financials" in x["sources"] for x in stocks.values()), "financials の出典が必要です")
+    check_window(day, now, stocks)
     values = {}
     for code, x in stocks.items():
         end = date.fromisoformat(x["fy_end"])
@@ -168,9 +194,9 @@ def first_results(actuals, now):
 
 
 def window(op, cl, day, names):
-    if day not in cl.index:
+    if not len(cl) or day < cl.index[0]:
         return "missing", None
-    dates = cl.index[cl.index > day]
+    dates = cl.index[cl.index > day]                 # 判定日が休みの日でも、次の営業日の始値から数える
     if len(dates) <= HORIZON:
         return "pending", None
     prices = op.reindex(index=dates[[0, HORIZON]], columns=[INDEX, *names])
@@ -199,8 +225,42 @@ def on_time(path, day, committed):
     return "ok" if when < limit else "late"
 
 
-def score(folder, actuals, opens, closes, now, committed=None):
-    """committed を渡すと（公開の記録）、コミットの時刻が期限に間に合った記録だけを採点する。"""
+def direction(pairs):
+    """会社予想より上か下かの当たり。「毎回、上」と答える相手と、同じ会社で比べる。
+
+    2つの答えが分かれるのは、自分が「下」と答えた会社だけ。だから、その中で本当に下だった割合が半分を超えるかを見る。
+    """
+    calls = [(m, a) for _, _, _, m, a in pairs if m and a]       # 自分と比較先が同じ、実績と比較先が同じ、は数えない
+    down = [a for m, a in calls if m < 0]
+    ups, downs = [m for m, a in calls if a > 0], [m for m, a in calls if a < 0]
+    return dict(direction_n=len(calls), direction_excluded=len(pairs) - len(calls), direction_hits=sum(m == a for m, a in calls),
+                direction_rate=mean(m == a for m, a in calls) if calls else None, always_up_hits=len(ups),
+                down_calls=len(down), down_hits=sum(a < 0 for a in down), down_p=binom_p(sum(a < 0 for a in down), len(down)),
+                up_recall=mean(m > 0 for m in ups) if ups else None, down_recall=mean(m < 0 for m in downs) if downs else None)
+
+
+def judge(r):
+    """README の「判定」。記録の前に固定した決まりを、そのまま計算する。戻り値は (大きさの判定, 向きの判定, 理由)。"""
+    if r["targets"] is not None and r["forecast_targets"] < MIN_TARGETS * r["targets"]:
+        return "判定しない", "判定しない", [f"対象 {r['targets']} 社のうち、予測したのは {r['forecast_targets']} 社"]
+    if not r["actual_count"] or not r["closed"]:
+        return "実績待ち", "実績待ち", [f"実績が出ていない会社が {r['pending_actual']} 社"]
+    why, states = [], []
+    for k in RIVALS:
+        x = r["paired"][k]
+        n = x["n"] - x["ties"]
+        better = n > 0 and 2 * x["wins"] > n and x["model_median_ape"] < x["ref_median_ape"]
+        states.append("合格" if better and x["wins_p"] < ALPHA else "保留" if better else "上乗せなし")
+        why.append(f"{k}：{states[-1]}（{x['wins']} / {n} 社で近い）")
+    size = "上乗せなし" if "上乗せなし" in states else "保留" if "保留" in states else "合格"
+    c = r["paired"]["company"]
+    way = "上乗せなし" if 2 * c["down_hits"] <= c["down_calls"] else "合格" if c["down_p"] < ALPHA else "保留"
+    why.append(f"向き：{way}（「下」と答えた {c['down_calls']} 社のうち、本当に下だったのは {c['down_hits']} 社）")
+    return size, way, why
+
+
+def score(folder, actuals, opens, closes, now, committed=None, targets=None):
+    """committed を渡すと（公開の記録）、コミットの時刻が期限に間に合った記録だけを採点する。targets は、先に固定した対象の一覧。"""
     require(opens.index.equals(closes.index) and closes.index.is_unique
             and closes.index.is_monotonic_increasing, "価格日付を確認してください")
     op, cl, _ = clean_prices(opens, closes.loc[:settled_cutoff(now)])
@@ -215,7 +275,7 @@ def score(folder, actuals, opens, closes, now, committed=None):
         p, names = body["packet"], body["universe"]
         recorded = datetime.fromisoformat(body["recorded_at"])
         require(recorded <= now and p["day"] == path.stem, "記録時刻またはファイル名が不正です")
-        check_time(p["day"], recorded)
+        check_window(p["day"], recorded, p["stocks"])
         versions.add((p["model"], p["protocol"], tuple(names)))
         require(len(versions) == 1, "モデル・条件・銘柄集合が違う場合はフォルダを分けてください")
         if committed is not None:
@@ -231,7 +291,7 @@ def score(folder, actuals, opens, closes, now, committed=None):
             require(key not in seen, "同じ銘柄・決算期の予測が重複しています")
             seen.add(key)
             refs = references(x)
-            item = {"valuation": valuation(x) if has_valuation(x) else None, "actual": results.get(key), "naive": refs["naive"]}
+            item = {"valuation": valuation(x) if has_valuation(x) else None, "actual": results.get(key), "naive": refs["naive"], "flat": refs["flat"]}
             if refs["company"] is not None and refs["company"] > 0:
                 item["upside"] = x["base"] / refs["company"] - 1          # 上振れの見込み：自分の予測 ÷ 会社予想 − 1
             row["stocks"][code] = item
@@ -280,20 +340,23 @@ def score(folder, actuals, opens, closes, now, committed=None):
     for k, pairs in comparisons.items():
         total = sum(z for _, _, z, _, _ in pairs)
         ratios = [(x / z, y / z) for x, y, z, _, _ in pairs if z]
-        calls = [(m, a) for _, _, _, m, a in pairs if m and a]       # 自分と比較先が同じ、実績と比較先が同じ、は数えない
-        hits = sum(m == a for m, a in calls)
+        wins, ties = sum(x < y for x, y, _, _, _ in pairs), sum(x == y for x, y, _, _, _ in pairs)
         paired[k] = dict(n=len(pairs), rank_days=len(paired_ranks[k]),
                          mean_rank_lift=mean(paired_ranks[k]) if paired_ranks[k] else None,
                          model_wape=sum(x for x, _, _, _, _ in pairs)/total if total else None,
                          ref_wape=sum(y for _, y, _, _, _ in pairs)/total if total else None,
                          model_median_ape=median(r[0] for r in ratios) if ratios else None,
                          ref_median_ape=median(r[1] for r in ratios) if ratios else None,
-                         wins=sum(x < y for x, y, _, _, _ in pairs), ties=sum(x == y for x, y, _, _, _ in pairs),
-                         direction_n=len(calls), direction_hits=hits,
-                         direction_rate=hits / len(calls) if calls else None, direction_p=binom_p(hits, len(calls)))
+                         wins=wins, ties=ties, wins_p=binom_p(wins, len(pairs) - ties), **direction(pairs))
     ic = [r["rank_ic"] for r in days if "rank_ic" in r]
     done = [s for r in days for s in r["stocks"].values() if s["actual"] is not None]
-    return dict(n=len(seen), actual_count=len(done), pending_actual=len(seen)-len(done),
+    last = max((date.fromisoformat(end) for _, end in seen), default=None)
+    done_codes = {c for c, _ in seen}
+    return dict(n=len(seen), targets=None if targets is None else len(targets),
+                forecast_targets=None if targets is None else len(done_codes & set(targets)),
+                not_forecast=None if targets is None else sorted(set(targets) - done_codes),
+                closed=bool(seen) and (len(done) == len(seen) or now.astimezone(JST).date() > last + timedelta(days=CLOSE_DAYS)),
+                actual_count=len(done), pending_actual=len(seen)-len(done),
                 coverage=mean(s["covered"] for s in done) if done else None, coverage_target=COVERAGE_TARGET,
                 bias=mean(signed) if signed else None,
                 paired=paired, rank_days=len(ic), mean_rank_ic=mean(ic) if ic else None,
