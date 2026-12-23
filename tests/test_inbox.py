@@ -40,3 +40,9 @@ def test_marks_by_others_and_strangers_are_ignored():
 def test_replies_stop_after_the_limit():
     replies = [say(i, f"claude-done: c{i}0", "claude") for i in range(1, 4)]
     assert "判断待ち" in inbox.pending(pr(), replies)["state"]
+
+
+def test_comments_on_closed_pr_are_found_but_its_content_is_not():
+    closed = dict(pr(), state="closed")
+    assert inbox.pending(closed, []) is None
+    assert ids(inbox.pending(closed, [say(1, app="chatgpt-codex-connector")])) == ["c1"]
