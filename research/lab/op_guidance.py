@@ -23,10 +23,11 @@ def judge(text):
     """1〜3枚目の業績予想の表から (営業利益の列があるか, 見出し, 通期の行)。見出しと通期の行の両方が読めたときだけ判定する。"""
     for row in re.finditer(r"通\s*期\s*((?:[-△▲~〜]?\s*[\d,.]+\s*|[-—―–]\s*){3,})", text):
         head = re.sub(r"\s", "", text[max(0, row.start() - 260):row.start()])
-        start = [x.start() for x in re.finditer(r"売上高|売上収益|営業収益|営業利益|親会社", head)]
+        head = head[:head.rfind("百万円") + 3]                      # 単位の行まで
+        start = [x.start() for x in re.finditer(r"売上高|売上収益|営業収益", head)] or [x.start() for x in re.finditer("親会社", head)][:1]
         if "百万円" in head and start:
-            head = head[start[0]:]
-            return "営業利益" in re.sub(OTHER, "", head), head[:110], re.sub(r"\s+", " ", row[1])[:90]
+            head = head[start[-1]:]
+            return "営業利益" in re.sub(OTHER, "", head), head.split("百万円")[0][:110], re.sub(r"\s+", " ", row[1])[:90]
     return None, "", ""
 
 
