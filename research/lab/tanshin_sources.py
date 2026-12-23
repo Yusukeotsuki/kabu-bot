@@ -108,8 +108,9 @@ def root_of(u):
     return ".".join(parts[-3:] if parts[-2] in ("co", "or", "ne") else parts[-2:])
 
 
-def is_pdf(u):
-    return ".pdf" in u.lower()
+def is_pdf(u, text=""):
+    """アドレスに .pdf が無くても、「短信」と書かれたダウンロード用のリンクは PDF とみなす（開いて確かめる）。"""
+    return ".pdf" in u.lower() or bool("短信" in text and re.search(r"/(download_file|download|document)/", u))
 
 
 def pdf_score(u, text, around):
@@ -215,7 +216,7 @@ def explore(code, name, seed):
                 ls = links(r.text, r.url)
                 trail.append((r.url, len(r.text), len(ls), sum(is_pdf(x[0]) for x in ls), ".pdf" in r.text, re.findall(r'src="([^"]*(?:eir|irp|xj|pronexus|irnews|ir[-_])[^"]*)"', r.text)[:3], [(x[0][-70:], x[1][:25]) for x in ls if re.search("短信|決算|業績|ライブラリ", x[1])][:7]))
                 for href, text, around in ls:
-                    if is_pdf(href):
+                    if is_pdf(href, text):
                         s = pdf_score(href, text, around)
                         if s and href not in found:
                             found[href] = (s, order(href, text, around), r.url)
@@ -276,7 +277,7 @@ def render(res):
                 finally:
                     h.last = time.monotonic()
             for href, text, around in links(html, u):
-                s = is_pdf(href) and pdf_score(href, text, around)
+                s = is_pdf(href, text) and pdf_score(href, text, around)
                 if s and href not in found:
                     found[href] = (s, order(href, text, around), u)
         b.close()
