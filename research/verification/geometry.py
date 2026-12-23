@@ -74,6 +74,15 @@ def speed(X):
     return out
 
 
+def dense(fn, X):
+    """欠けた日を飛ばして計算し、もとの日に戻す（提案014の7）。"""
+    ok = np.isfinite(X).all(axis=1) if X.ndim == 2 else np.isfinite(X)
+    y = fn(X[ok])
+    out = np.zeros(len(X), bool) if y.dtype == bool else np.full(len(X), np.nan)
+    out[ok] = y
+    return out
+
+
 def flow(C, V):
     """売買の偏り：（上がった銘柄の売買代金 − 下がった銘柄の売買代金）÷ 合計。"""
     r, money = np.vstack([np.full((1, C.shape[1]), np.nan), C[1:] / C[:-1] - 1]), C * V
@@ -103,16 +112,17 @@ def change_point(z):
     return out
 
 
-def alarms(M, C, V):
+def alarms(M, C, V, skip=False):
     p = np.log(pd.Series(M).ffill().to_numpy())[:, None]
     sd = noise(p)
     vf = shift_from_mean(p, FAST, sd)[:, 0]
     r = np.r_[np.nan, np.diff(p[:, 0])]
     quiet = vf <= -TREND
-    v = speed(np.column_stack([vf, flow(C, V)]))
+    X = np.column_stack([vf, flow(C, V)])
+    v = dense(speed, X) if skip else speed(X)
     rough = pd.Series(r).rolling(WINDOW).std().to_numpy()
     R = change_point(np.where(np.isfinite(sd[:, 0]) & (sd[:, 0] > 0), r / sd[:, 0], np.nan))
-    b1 = high(v) & quiet
+    b1 = (dense(high, v) if skip else high(v)) & quiet
     return dict(b1_day=b1, b1=rest(b1), b2=R >= SR_LINE, rough=rest(high(rough) & quiet), quiet=rest(quiet)), v
 
 
@@ -256,6 +266,20 @@ def report(panel, mode):
         rep.h("C：急落リバウンドで、警報が静まるまで待つ")
         rep.table(["", "回数", "すぐ買う", "待つ", "差（四半期の平均）", "t値", "判定"], [["全部", len(d), lab.pct(d["now"].mean()), lab.pct(d["late"].mean()), lab.pct(diff["mean"]), lab.num(diff["t"]), "合格" if ok else "不合格"],
                                                                                  ["うち、待ったもの", len(only), lab.pct(only["now"].mean() if len(only) else None), lab.pct(only["late"].mean() if len(only) else None), "–", "–", "–"]])
+    if mode == "dev":
+        X = flow(C, V)
+        rep.h("点検（最初の結果を見たあとに足した。合否には使わない。提案014の7）")
+        rep.p(f"売買の偏りが出せない日：{int((~np.isfinite(X[days >= start])).sum())}日。")
+        al2, v2 = alarms(M, C, V, skip=True)
+        ok = np.isfinite(v2)
+        line = pd.Series(v2[ok]).shift(1).rolling(PAST, min_periods=750).quantile(TOP).to_numpy()
+        a = days[ok][np.where(np.isfinite(line))[0][0]]
+        for name, s0 in ((f"{a.date()}〜（B1 の線がそろってから）", a), ("2001-01-01〜（B1 とただの荒さは、線がそろうまで警報を出せない）", start)):
+            rep.p(name)
+            rep.table(B_HEAD, guard_rows(MO, al2, days, cost, s0)[0])
+        for y0, y1 in ((2001, 2003), (2004, 2006), (2007, 2009), (2010, 2012), (2013, 2015), (2016, 2019)):
+            u = (days.year >= y0) & (days.year <= y1)
+            rep.p(f"{y0}〜{y1}年の年率と最大の下落：" + "、".join(f"{n} {lab.pct(m['year'], 1)}・{lab.pct(m['dd'], 0)}" for n, m in ((n, measure(hold(MO, np.zeros(len(days), bool) if k is None else al2[k], cost)[0][u])) for n, k in (("持ち続け", None), ("B1", "b1"), ("B2", "b2"), ("静寂フィルタ", "quiet")))))
     rep.h("判定")
     rep.p(f"合格：{len(won)}。" + ("".join(f"`{x}` " for x in won) if won else "なし。" + ("決まりどおり、2020年以降は見ない。" if mode == "dev" else "")))
     rep.limit("もとの記事はミリ秒の板取引の理論で、日足に移したのはこちらの読みかえ。記事の主張を否定する検証ではない。")

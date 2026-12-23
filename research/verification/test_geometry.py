@@ -84,3 +84,11 @@ def test_wait_equals_now_without_alarm():
     assert len(calm) == 1 and calm["now"][0] == calm["late"][0] and not calm["waited"][0]
     never = g.wait_trades(C, O, days, ev, np.ones(700, bool), 0.002, days[0])
     assert never["late"][0] == 0
+
+
+def test_missing_days_are_skipped():
+    rng = np.random.default_rng(2)
+    X = rng.normal(size=(300, 2))
+    Y = np.insert(X, 150, np.nan, axis=0)
+    a, b = g.speed(X), g.dense(g.speed, Y)
+    assert np.isnan(b[150]) and np.allclose(np.delete(b, 150), a, equal_nan=True) and np.isnan(g.speed(Y)[150:170]).all()
