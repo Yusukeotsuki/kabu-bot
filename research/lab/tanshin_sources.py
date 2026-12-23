@@ -245,7 +245,8 @@ def explore(code, name, seed):
     if "くわしく" in sys.argv:
         with lock:
             print("■", code, name, res["status"], notes[:3])
-            for t in trail[:7]:
+            print("   見つけた PDF", [(v[0], v[1], k[-60:]) for k, v in sorted(found.items(), key=lambda kv: (-kv[1][1], -kv[1][0]))][:8])
+            for t in trail[:6]:
                 print("  ", *t)
     return res
 
@@ -289,6 +290,10 @@ def render(res):
     return res
 
 
+def usable(r):
+    return bool(r) and r["status"] == "確認済み" and fresh(r["period"])
+
+
 def safe_render(res):
     try:
         return render(res)
@@ -313,7 +318,10 @@ def main():
         r.pop("_visited", None)
         r["checked"] = str(date.today())
     # 前に確認できたものを、今回の失敗で消さない
-    merged = [new[c] if c in new and (new[c]["status"] == "確認済み" or old.get(c, {}).get("status") != "確認済み") else old[c] for c in names if c in new or c in old]
+    merged = [new[c] if c in new and (new[c]["status"] == "確認済み" or not usable(old.get(c))) else old[c] for c in names if c in new or c in old]
+    for r in merged:                                                       # 日がたって古くなったものは、確認済みから外す
+        if r["status"] == "確認済み" and not usable(r):
+            r["status"] = "古い期だけ"
     OUT.write_text(json.dumps(dict(about="会社ごとの決算短信の置き場。tanshin_sources.py が作る。PDF の中の証券コードで確かめたものだけが「確認済み」",
                                    companies=merged), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     from collections import Counter
