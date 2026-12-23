@@ -54,7 +54,6 @@ def industries():
 def stocks():
     import yfinance as yf
     names = pd.read_csv(io.StringIO(requests.get(LIST, headers=UA, timeout=60).text))
-    col = "CIK" if "CIK" in names else None
     tick = [s.replace(".", "-") for s in names["Symbol"]]
     parts = {"Open": [], "Close": []}
     for i in range(0, len(tick), 50):
@@ -68,26 +67,21 @@ def stocks():
     keep = [t for t in tick if t in C and C[t].notna().sum() > 300]
     C, O = C.loc[m.notna(), keep], O.loc[m.notna(), keep]
     C.index = O.index = pd.to_datetime(C.index).tz_localize(None)
-    return C.where(C > 0), O.where((O > 0) & C.gt(0).to_numpy()), pd.Series(m[m.notna()].to_numpy(), index=C.index), dict(zip(tick, names[col])) if col else {}
+    return C.where(C > 0), O.where((O > 0) & C.gt(0).to_numpy()), pd.Series(m[m.notna()].to_numpy(), index=C.index)
 
 
-def profits(cik):
-    """年度の純利益 [(年度の終わり, 金額)]。最初に届け出た値。取れなければ None。"""
-    for tag in ("NetIncomeLoss", "ProfitLoss"):
-        r = requests.get(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{int(cik):010d}/us-gaap/{tag}.json", headers=UA, timeout=30)
-        time.sleep(0.15)
-        if r.status_code == 404:
-            continue
-        if r.status_code != 200:
-            return r.status_code
-        d = pd.DataFrame(r.json()["units"].get("USD", []))
-        if d.empty or "start" not in d:
-            continue
-        d["start"], d["end"] = pd.to_datetime(d["start"]), pd.to_datetime(d["end"])
-        d = d[(d["end"] - d["start"]).dt.days.between(340, 380) & d["form"].isin(["10-K", "10-K/A"])].sort_values("filed").drop_duplicates("end")
-        if len(d) >= 3:
-            return d.sort_values("end")[["end", "val"]].reset_index(drop=True)
-    return None
+def profits(ticker):
+    """年度の純利益 [(年度の終わり, 金額)]。Yahoo Finance にある直近4〜5年分。取れなければ None。"""
+    import yfinance as yf
+    try:
+        d = yf.Ticker(ticker).get_income_stmt(freq="yearly", as_dict=False)
+        time.sleep(0.2)
+        v = d.loc["NetIncome"].dropna()
+    except Exception:                                               # 取れない会社は数だけ出す（値を作らない）
+        return None
+    if len(v) < 2:
+        return None
+    return pd.DataFrame(dict(end=pd.to_datetime(v.index).tz_localize(None), val=v.to_numpy(float))).sort_values("end").reset_index(drop=True)
 
 
 def affected(p, day):
@@ -145,11 +139,11 @@ def ok(mean, t):
 def main():
     mode = (sys.argv[1:] or ["check"])[0]
     ind = industries()
-    C, O, M, cik = stocks()
+    C, O, M = stocks()
     print(f"D1：{ind[0].shape[1]}業種、{ind[0].index[0].date()}〜{ind[0].index[-1].date()}、{len(ind[0])}日。抜けの割合 {ind[0].isna().mean().mean():.1%}")
     print(f"D2：{C.shape[1]}社、{C.index[0].date()}〜{C.index[-1].date()}。1995年末に株価のある会社 {int(C.loc[:'1995-12-31'].iloc[-1].notna().sum())}社。始値なし {(O.isna() & C.notna()).to_numpy().mean():.2%}")
     if mode == "check":
-        got = [profits(cik[t]) for t in ("AAPL", "XOM", "JPM") if t in cik]
+        got = [profits(t) for t in ("AAPL", "XOM", "JPM")]
         print("D3：", [f"{len(p)}年度（{p['end'].iloc[0].date()}〜）" if isinstance(p, pd.DataFrame) else p for p in got])
         return
     sets = {"D1 米国の業種 1926〜2000年": play(*ind, "1927-07-01", "2000-12-31"), "D1 米国の業種 2001年〜": play(*ind, "2001-01-01", "2026-12-31"),
@@ -157,7 +151,7 @@ def main():
     all2 = pd.concat([sets["D2 米国の大型株 1995〜2000年"], sets["D2 米国の大型株 2001年〜"]], ignore_index=True)
     sets["D2 米国の大型株 全部"] = all2
     L = ["# 急落の戻りを、まだ見ていないデータで確かめる（提案012）", "", f"Claude、{lab._today()}。決まりは research/proposals/012-rebound-unseen.md（結果を見る前に固定）。**過去の動きであり、将来を保証しない。売買はしていない。**", "",
-         "データ：Kenneth R. French Data Library（49業種、日次）、Yahoo Finance、U.S. SEC EDGAR。", "", "## 外の原因の急落（四半期ごとの平均。かっこ内はt値）", "",
+         "データ：Kenneth R. French Data Library（49業種、日次）、Yahoo Finance。", "", "## 外の原因の急落（四半期ごとの平均。かっこ内はt値）", "",
          "| データ | 回数 | 四半期 | 損益そのもの | 同じ日数だけふだん持った平均 | A：その差 | B：同じ日に買った全体との差 | 反応の強さも引いた差 | 勝ち | 最悪 |", "|---|---|---|---|---|---|---|---|---|---|"]
     A = {}
     for k, t in sets.items():
@@ -175,12 +169,8 @@ def main():
     e1 = e1[e1["cause"] == "ext"]
     L += ["", "D1（1926〜2000年）の、10年ごとの1回あたりの損益（回数）：" + "、".join(f"{y}年代 {lab.pct(g['ret'].mean(), 1)}（{len(g)}、ふだん {lab.pct(g['usual'].mean(), 1)}）" for y, g in e1.groupby(e1["day"].dt.year // 10 * 10)), ""]
 
-    e = all2[(all2["cause"] == "ext") & (all2["day"] >= "2009-06-01")].copy()
-    book, fails = {}, 0
-    for t in sorted(set(e["name"])):
-        p = profits(cik[t]) if t in cik else None
-        fails += isinstance(p, int)
-        book[t] = p
+    e = all2[(all2["cause"] == "ext") & (all2["day"] >= "2022-01-01")].copy()
+    book = {t: profits(t) for t in sorted(set(e["name"]))}
     e["hurt"] = [affected(book[n], d) for n, d in zip(e["name"], e["day"])]
     kept, hurt = e[e["hurt"] == False], e[e["hurt"] == True]                       # noqa: E712
     per = pd.PeriodIndex(e["day"], freq="Q")
@@ -192,7 +182,7 @@ def main():
             table.append(f"{z} {lab.pct(diff[-1], 1)}（{len(a)}対{len(b)}）")
     d = lab.stats(diff)
     L += ["## D：会社の利益に影響がなければ戻るか（あとからの答えで分ける。売買には使えない）", "",
-          f"利益の年度の数字が取れた会社 {sum(isinstance(p, pd.DataFrame) for p in book.values())} / {len(book)}（取得を断られた会社 {fails}）。判定できた急落 {len(kept) + len(hurt)} / {len(e)}。", "",
+          f"利益の年度の数字が取れた会社 {sum(isinstance(p, pd.DataFrame) for p in book.values())} / {len(book)}（2022年以降に外の原因の急落があった会社だけ調べた）。判定できた急落 {len(kept) + len(hurt)} / {len(e)}。", "",
           "| | 回数 | 損益そのもの | 全体との差 | 勝ち | 最悪 | 持った日数 |", "|---|---|---|---|---|---|---|"]
     for name, x in (("影響なし（利益が減らなかった）", kept), ("影響あり（1割以上減った）", hurt)):
         L.append(f"| {name} | {len(x)} | {lab.pct(x['ret'].mean())} | {lab.pct(x['ex'].mean())} | {(x['ret'] > 0).mean() * 100:.0f}% | {lab.pct(x['ret'].min(), 0)} | {x['held'].mean():.0f}日 |" if len(x) else f"| {name} | 0 |" + " – |" * 5)
@@ -200,7 +190,7 @@ def main():
     k1, k2 = "D1 米国の業種 1926〜2000年", "D2 米国の大型株 全部"
     L += ["## 判定（線は、結果を見る前に決めた）", "", "| 問い | 主に見るデータ | 結果 | 判定 |", "|---|---|---|---|",
           f"| A 戻るか | {k1} | {cell(A[k1][0])} | **{ok(A[k1][0]['mean'], A[k1][0]['t'])}** |", f"| B どれを買うか | {k1} | {cell(A[k1][1])} | **{ok(A[k1][1]['mean'], A[k1][1]['t'])}** |",
-          f"| C 外か自社か | {k2} | {lab.pct(cc[k2][0])}（{lab.num(cc[k2][1])}） | **{ok(*cc[k2])}** |", f"| D 影響がなければ戻るか | D3 | {lab.pct(d['mean'])}（{lab.num(d['t'])}） | **{ok(d['mean'], d['t'])}** |", "",
+          f"| C 外か自社か | {k2} | {lab.pct(cc[k2][0])}（{lab.num(cc[k2][1])}） | **{ok(*cc[k2])}** |", f"| D 影響がなければ戻るか | D3 | {lab.pct(d['mean'])}（{lab.num(d['t'])}） | **{ok(d['mean'], d['t']) if d['n'] >= 5 else '判定できない（四半期が5つに満たない）'}** |", "",
           "## 限界", "", "- D2 は、いまの S&P500 の会社だけ。急落のあとに消えた会社、小さくなった会社が入っていないので、戻りは良く出る。", "- D1 は業種の平均で、個別株ではない。昔は売買できなかった。費用は仮の値。",
           "- D は、あとからの利益で分けている。人やAIが、その時点で見抜けることを示すものではない。", "- 1日で40%以上動いた値を含む急落は除いている（破綻に近い会社が抜けるので、良く出る向き）。", "- 急落は固まって来るので、四半期どうしも完全には独立でない。"]
     path = f"research/verification/{lab._today()}-rebound-unseen.md"
