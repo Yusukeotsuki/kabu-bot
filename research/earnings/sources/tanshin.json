@@ -779,12 +779,12 @@
   {
    "code": "6723",
    "name": "ルネサスエレクトロニクス",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "robots.txt が断っている：https://www.renesas.com/ja/support/document-search",
-   "requests": 25,
+   "status": "確認済み",
+   "page": "https://www.renesas.com/ja/about/investor-relations/presentations#financial_results",
+   "pdf": "https://www.renesas.com/document/rep/earnings-report-3rd-quarter-ended-september-30-2026",
+   "period": "2026年12月期 第3四半期",
+   "note": "",
+   "requests": 4,
    "checked": "2026-12-23"
   },
   {
@@ -1099,12 +1099,12 @@
   {
    "code": "7735",
    "name": "SCREEN HD",
-   "status": "未確認",
-   "page": null,
-   "pdf": null,
-   "period": null,
-   "note": "短信の PDF のリンクが見つからない",
-   "requests": 25,
+   "status": "確認済み",
+   "page": "https://www.screen.co.jp/ir",
+   "pdf": "https://www.screen.co.jp/download_file/9057b288-fa8f-4f6a-a0b2-5b556748a5a5/317",
+   "period": "2027年3月期 第2四半期",
+   "note": "",
+   "requests": 2,
    "checked": "2026-12-23"
   },
   {
