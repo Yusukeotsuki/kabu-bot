@@ -108,3 +108,32 @@ def test_planted_reversal_is_found_and_noise_is_not():
 
 def monthly_mean(d, rule):
     return td.monthly(d[d.rule == rule])[1]
+
+
+# ---- 点検（結果を見たあとに足した） ----
+
+spec2 = importlib.util.spec_from_file_location("time_of_day_audit", Path(__file__).with_name("time_of_day_audit.py"))
+au = importlib.util.module_from_spec(spec2)
+spec2.loader.exec_module(au)
+
+
+def test_audit_rebuilds_the_same_trades():
+    data = fake()
+    d = td.everything(*data)
+    a = d[d.rule == "50-2"].drop(columns="turn").reset_index(drop=True)
+    pd.testing.assert_frame_equal(a, au.rule_50_2(*data[:3]).reset_index(drop=True))
+
+
+def test_stale_opens_create_a_false_gain_and_the_audit_removes_it():
+    """戻りのない作り物で、始値の半分を前日の終値にすると、見かけの得が出る。除くと消える。"""
+    rng, n = np.random.default_rng(0), 600
+    days = pd.bdate_range("2014-01-01", periods=n)
+    market = np.where(rng.random(n) < .1, -.07, 0.007)[:, None]
+    night, day = market + rng.normal(0, .003, (n, 60)), rng.normal(0, .005, (n, 60))
+    C = pd.DataFrame(1000 * np.cumprod((1 + night) * (1 + day), axis=0), index=days, columns=[f"X{i}" for i in range(60)])
+    O = C / (1 + day)
+    O.iloc[:, :31] = C.shift(1).iloc[:, :31]
+    V = pd.DataFrame(1e6, index=days, columns=C.columns)
+    assert td.monthly(au.rule_50_2(O, C, V))[1] > 0.01
+    assert len(au.rule_50_2(O, C, V, use=~au.stale(O, C))) == 0
+    assert len(au.broken_months(O, C)) > 20
