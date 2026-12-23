@@ -110,3 +110,15 @@ def test_tokyo_calendar():
     assert have("2010-07-20") and have("2015-12-25") and have("2016-07-11")          # Yahoo に行がなかった営業日
     assert not have("2005-11-03") and not have("2006-07-17") and not have("2018-07-16")  # Yahoo に行があった休み
     assert len(cf.closures(d)) == 37
+
+
+def test_falling_elsewhere_stays_away_from_month_end_and_future():
+    days, O, C, us = fake()
+    g = cf.stock_grid(O, C)
+    x = cf.falling_elsewhere(days, g)
+    ends = {last for _, last in cf.months(days)}
+    assert len(x) > 20 and (x.known < x.a).all() and (x.a.diff().dropna() >= 8).all()
+    assert not any(e - 3 <= i <= e for a, b in zip(x.a, x.b) for i in range(a // 2, b // 2 + 1) for e in ends)
+    assert (g.ret(x.known.to_numpy() - 34, x.known.to_numpy()) <= -cf.MONTH_MOVE).all()
+    t = cf.trades(days, us, us, g)
+    assert cf.extra_19(t, days, g, cf.score(t[t.rule == "19-1"], g))

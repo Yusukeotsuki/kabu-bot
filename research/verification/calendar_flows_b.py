@@ -323,6 +323,43 @@ def dev_report(p):
     return L
 
 
+def falling_elsewhere(days, grid):
+    """結果を見たあとに足した確認（19-1用）。月末ではない時期に、同じように下げた場合も戻るのか。
+    直前17営業日（19-1の合図の長さの目安）で3%以上下げた日の、次の始値から4営業日目の終値まで。月末の窓（L4〜L1）に重なるものと、
+    前の取引が終わっていないものは除く。"""
+    n, busy = len(days), np.zeros(len(days), bool)
+    for _, last in months(days):
+        busy[last - 3:last + 1] = True
+    rows, free = [], 0
+    for i in range(17, n - 4):
+        if i < free or busy[i + 1:i + 5].any() or not grid.ret(2 * (i - 17) + 1, 2 * i + 1) <= -MONTH_MOVE:
+            continue
+        rows.append(("x", days[i + 1], days[i + 4], 2 * (i + 1), 2 * (i + 4) + 1, 1, 2 * i + 1))
+        free = i + 4
+    return pd.DataFrame(rows, columns=["rule", "day", "out", "a", "b", "sign", "known"])
+
+
+def extra_19(base, days, grid, d):
+    """結果を見たあとに足した確認。"""
+    def month_mean(x, col="raw"):
+        return x.groupby(x.day.dt.to_period("M"))[col].mean()
+    late = base[base.rule == "19-1"].copy()
+    late["a"] += 2
+    other = score(falling_elsewhere(days, grid), grid)
+    rows = [line("もとの条件", d), line("1日遅れで買う（L3の始値。売りは同じ）", score(late, grid)), line("費用を2倍（往復0.80%）", score(base[base.rule == "19-1"], grid, 2 * COST)),
+            line("2000年〜2011年だけ", d[d.day < RECENT]), line("月末でない時期に、17営業日で3%以上下げたあとの4営業日", other)]
+    out = ["### 結果を見たあとに足した確認", ""] + md(["", "回数", "月の数", "損益そのもの（費用込み）", "費用込みの差", "t値", "2012年〜（t値）"], rows) + [""]
+    for name, since in (("全期間", None), ("2012年〜", RECENT)):
+        x, y = (month_mean(v if since is None else v[v.day >= since]) for v in (d, other))
+        gap = x.mean() - y.mean()
+        t = gap / np.sqrt(x.var(ddof=1) / len(x) + y.var(ddof=1) / len(y))
+        out.append(f"- 月末の戻り − 月末でない時期の戻り（{name}）：{pc(gap)}（t値 {nm(t)}）。月末だけの理由があるなら、ここが大きく正になるはず。")
+    m = d.ex
+    out += [f"- 1回ごとの費用込みの差：中央値 {pc(m.median())}、プラスの割合 {(m > 0).mean():.0%}、最悪 {pc(m.min())}、最良 {pc(m.max())}。",
+            "- 差の大きい順に5回：" + "、".join(f"{r.day.date()} {pc(r.ex)}" for r in d.reindex(m.abs().nlargest(5).index).itertuples()), ""]
+    return out
+
+
 def attack_report(p, names):
     days = p["days"]
     rule = rule_sessions(p["us"][0], p["us"][-1])
@@ -346,6 +383,8 @@ def attack_report(p, names):
             rows += [line("年末年始だけ", d[ny]), line("年末年始以外", d[~ny])]
         L += [f"## {r} {NAMES[r]}", ""] + md(hd, rows) + ["", "年ごと（費用込みの差の平均）：" + "、".join(
             f"{y} {v * 100:+.2f}%" for y, v in d.groupby(d.day.dt.year).ex.mean().items()), ""]
+        if r == "19-1":
+            L += extra_19(base, days, g, d)
     return L
 
 
