@@ -48,17 +48,21 @@ def layout(reader):
     return re.sub(r"\s+", " ", m.norm(" ".join(out)))
 
 
-def lines(reader):
-    """目で確かめる用：業績予想の見出しから、通期の行までを、紙面の並びで。画面に出すだけで、残さない。"""
-    for p in reader.pages[:3]:
-        try:
-            ls = [re.sub(r"\s+", " ", m.norm(x)).strip() for x in (p.extract_text(extraction_mode="layout") or "").splitlines()]
-        except Exception:
-            continue
-        ls = [x for x in ls if x]
-        for i, x in enumerate(ls):
-            if re.match(r"(\d{4}年\d+月期)?\s*通\s*期\s*[\d△(-]", x):
-                return " ⏎ ".join(ls[max(0, i - 6):i + 1])
+def lines(body):
+    """目で確かめる用：通期の行と、その上の見出しを、文字の位置から組み直す。画面に出すだけで、残さない。"""
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(body)) as pdf:
+        for page in pdf.pages[:2]:
+            words = page.extract_words(keep_blank_chars=False)
+            tops = [w for i, w in enumerate(words) if re.match(r"通期?$|通期", m.norm(w["text"])) and
+                    sum(bool(re.search(r"\d,\d{3}", m.norm(v["text"]))) for v in words if abs(v["top"] - w["top"]) < 4) >= 2]
+            if tops:
+                y = tops[0]["top"]
+                rows = {}
+                for w in words:
+                    if y - 45 < w["top"] < y + 5:
+                        rows.setdefault(round(w["top"] / 4), []).append((w["x0"], m.norm(w["text"])))
+                return " ⏎ ".join(" ".join(t for _, t in sorted(v)) for _, v in sorted(rows.items()))
     return ""
 
 
@@ -74,7 +78,7 @@ def one(r):
     op, head, row = judge(text)
     if op is None:
         op, head, row = judge(layout(reader))
-    return dict(code=r["code"], name=r["name"], op=op, head=head), (row, lines(reader))
+    return dict(code=r["code"], name=r["name"], op=op, head=head), (row, lines(res.content))
 
 
 def main():
