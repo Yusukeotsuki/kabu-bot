@@ -1,6 +1,7 @@
 """ストップ高・ストップ安の翌日（提案020、エッジの一覧 41）。決まりは research/proposals/020-price-limits.md（結果を見る前に固定）。
 
     tools/lab.sh research/verification/price_limits.py -- check      データの確認だけ（日付と件数だけ。その後の値動きは出さない）
+    tools/lab.sh research/verification/price_limits.py -- dev        2019年まで。4通りを全部出す
 
 2020年以降の株価は、読み込んだ直後に捨てる。見る入口は作っていない。発注はしない。
 
@@ -20,6 +21,12 @@ NEW_TABLE = pd.Timestamp("2010-01-04")             # 制限値幅と呼値の表
 FINE_TICK = pd.Timestamp("2014-01-14")             # 一部の大型株で、呼値（値段の刻み）が細かくなり始めた時期
 HALVED = (pd.Timestamp("2001-09-12"), pd.Timestamp("2001-09-14"))      # 制限値幅が一時的に半分だった日
 MIN_NAMES, STALE_MONTH = 30, 0.25
+START, OLD_MAX = pd.Timestamp("2000-07-17"), 20000      # 表を確かめられた期間と、2009年までに使う値段の上限
+ROUND, LATEST = 0.004, 10                                # 往復の費用、売れないときに延ばす営業日の上限
+ALIKE = (0.8, 1.25)                                      # 「同じくらい動いた」とみなす、騰落率の大きさの比
+RULES = {"41-1": ("up", 1), "41-2": ("up", 5), "41-3": ("down", 1), "41-4": ("down", 5)}
+NAMES = {"41-1": "ストップ高の翌日、始値→終値", "41-2": "ストップ高の翌日、始値→5日目の終値",
+         "41-3": "ストップ安の翌日、始値→終値", "41-4": "ストップ安の翌日、始値→5日目の終値"}
 
 # 制限値幅。前の日の値段が EDGES[k-1] 以上 EDGES[k] 未満なら k 番目。
 # 新しい表：日本取引所グループの公式ページ。古い表：東証の2009年4月の改正案にある「現行」の列。
@@ -224,6 +231,187 @@ def row(k, size, m):
     return [n(k["up"]), n(k["down"]), n(k["within"]), n(k["beyond"]), n(near)]
 
 
+# ---- 売買 ----
+
+def known_table(base, days):
+    """制限値幅の表を確かめられた銘柄×日。"""
+    late = np.asarray(days >= NEW_TABLE)[:, None]
+    return np.asarray(days >= START)[:, None] & (late | (base.to_numpy() < OLD_MAX))
+
+
+def simulate(d, k, flags, side, hold, wide=False):
+    """flags の日に合図。翌営業日の始値で買い、hold 日目の終値で売る。1行＝1回の取引。
+
+    ex は費用込みの、同じ始値→同じ終値の全銘柄の平均との差。month は買った月。count に、取引しなかった理由ごとの件数を入れる。
+    """
+    O, C, V, days = d["O"].to_numpy(), d["C"].to_numpy(), d["V"].to_numpy(), d["C"].index
+    nxt = bounds(np.vstack([np.full((1, C.shape[1]), np.nan), d["yen"].to_numpy()[:-1]]), days)      # その日の上限・下限（前の日の終値から）
+    open_up, open_down = at(d["open_yen"].to_numpy(), nxt, "up"), at(d["open_yen"].to_numpy(), nxt, "down")
+    stuck = k["down"].to_numpy() | ~(V > 0) | ~np.isfinite(C)
+    use = flags if wide else flags & known_table(k["base"], days)
+    rows, count = [], dict.fromkeys(["合図", "翌日の記録なし", "翌朝も上限で買えない", "前の取引と重なる", "期間の終わり", "取引", "翌朝も下限で始まる", "売る日を延ばした"], 0)
+    cache = {}
+
+    def market(a, b):
+        if (a, b) not in cache:
+            x = C[b] / O[a] - 1
+            x = x[np.isfinite(x)]
+            cache[a, b] = x.mean() if len(x) >= MIN_NAMES else np.nan
+        return cache[a, b]
+
+    for j in range(C.shape[1]):
+        free = -1
+        for i in np.flatnonzero(use[:, j]):
+            count["合図"] += 1
+            a, b = i + 1, i + hold
+            if b >= len(days):
+                count["期間の終わり"] += 1
+                continue
+            if not np.isfinite(O[a, j]) or not V[a, j] > 0:
+                count["翌日の記録なし"] += 1
+                continue
+            if side == "up" and open_up[a, j]:
+                count["翌朝も上限で買えない"] += 1
+                continue
+            if i < free:
+                count["前の取引と重なる"] += 1
+                continue
+            last = min(b + LATEST, len(days) - 1)
+            while b < last and stuck[b, j]:
+                b += 1
+            if not np.isfinite(C[b, j]) or not np.isfinite(market(a, b)):
+                count["翌日の記録なし"] += 1
+                continue
+            free = b
+            count["取引"] += 1
+            count["翌朝も下限で始まる"] += int(open_down[a, j])
+            count["売る日を延ばした"] += int(b > i + hold)
+            r = C[b, j] / O[a, j] - 1
+            rows.append({"day": days[i], "month": days[a].to_period("M"), "code": d["C"].columns[j], "raw": r - ROUND, "gross": r - market(a, b),
+                         "ex": r - market(a, b) - ROUND, "size": abs(C[i, j] / C[i - 1, j] - 1), "same": abs(O[a, j] / C[i, j] - 1) < 1e-6,
+                         "gap": O[a, j] / C[i, j] - 1 - np.nanmean(O[a] / C[i] - 1), "sold": days[b]})
+    cols = ["day", "month", "code", "raw", "gross", "ex", "size", "same", "gap", "sold"]
+    return pd.DataFrame(rows, columns=cols), count
+
+
+def nearly(d, k, side):
+    """大きく動いたが、制限値幅には届かなかった銘柄×日（あと1刻み以内と、表に合わないものは入れない）。"""
+    r = d["C"] / d["C"].shift(1) - 1
+    big = r >= 0.04 if side == "up" else r <= -0.04
+    return (big & k["ok"].astype(bool) & ~k["up"] & ~k["down"] & ~k["within"] & ~k["beyond"]).to_numpy()
+
+
+def matched(events, others):
+    """制限値幅で止まった取引と、同じ年に同じくらい動いた取引の平均との差。相手がいない取引は数えない。"""
+    out = events.copy()
+    pools = {y: (g["size"].to_numpy(), g["gross"].to_numpy()) for y, g in others.groupby(others.day.dt.year)}
+    ref, n = [], []
+    for e in events.itertuples():
+        s, g = pools.get(e.day.year, (np.array([]), np.array([])))
+        x = g[(s >= ALIKE[0] * e.size) & (s <= ALIKE[1] * e.size)]
+        ref.append(x.mean() if len(x) else np.nan)
+        n.append(len(x))
+    out["ref"], out["pairs"] = ref, n
+    out["limit"] = out["gross"] - out["ref"]
+    return out.dropna(subset=["limit"])
+
+
+def monthly(t, col="ex"):
+    m = t.groupby("month")[col].mean().dropna()
+    sd = m.std(ddof=1) if len(m) >= 3 else np.nan
+    return len(m), m.mean() if len(m) else np.nan, m.mean() / sd * len(m) ** 0.5 if sd > 0 else np.nan
+
+
+def judge(t):
+    n, m, v = monthly(t)
+    late = monthly(t[t.day >= RECENT])[1]
+    if m > 0 and v >= 3 and n >= 20 and late > 0:
+        return "合格"
+    return "保留" if m > 0 and v >= 2 else "不合格"
+
+
+def pct(x):
+    return "–" if x != x else f"{x * 100:+.2f}%"
+
+
+def num(x):
+    return "–" if x != x else f"{x:.2f}"
+
+
+HEAD = ["条件", "取引の数", "月の数", "損益そのもの（費用込み）", "差（費用の前。成績ではない）", "全銘柄の平均との差（費用込み）", "t値", "2012〜2019年の差（t値、月の数、取引の数）"]
+
+
+def line(name, t):
+    n, m, v = monthly(t)
+    late = t[t.day >= RECENT]
+    n2, m2, v2 = monthly(late)
+    return [name, len(t), n, pct(monthly(t, "raw")[1]), pct(monthly(t, "gross")[1]), pct(m), num(v), f"{pct(m2)}（{num(v2)}、{n2}か月、{len(late)}回）"]
+
+
+def run(d, bad, wide=False):
+    """4つの条件の取引と、比べる相手の取引。bad は始値の記録が壊れている月（ここでは除かない）。"""
+    k = classify(d["yen"], d["V"], d["special"])
+    out = {}
+    for rule, (side, hold) in RULES.items():
+        t, count = simulate(d, k, k[side].to_numpy(), side, hold, wide)
+        o, _ = simulate(d, k, nearly(d, k, side), side, hold, wide)
+        for x in (t, o):
+            x["broken"] = x["month"].isin(bad.index)
+        out[rule] = (t, o, count)
+    return out
+
+
+def dev():
+    from kabu import lab
+    p, d = load()
+    bad = broken_months(d["O"], d["C"])
+    res, wide = run(d, bad), run(d, bad, wide=True)
+    rep = lab.Report("price-limits-dev", "ストップ高・ストップ安の翌日（提案020、2019年まで）", p,
+                     "ストップ高・ストップ安で終わった株を翌営業日の始値で買うと、同じ日の全銘柄の平均を上回るか。それは制限値幅で止められたことの効果か。",
+                     ["条件は4通り（`research/proposals/020-price-limits.md`）。全部出す。往復 0.40% を引く。月を単位に t値を出す。",
+                      f"判定は、始値の記録が壊れている {len(bad)} か月に買う取引を除いた数字で行う。除かない数字も並べる。",
+                      "制限値幅の表を確かめられた期間と値段だけ：2000-07-17〜（2009年までは、前の日の値段が2万円未満だけ）。",
+                      "2020年以降の株価は、読み込んだ直後に捨てた（分割の記録だけは、実際の円に戻すために使う）。"])
+    clean = lambda t: t[~t.broken]
+    rep.h("1. 判定")
+    rep.table(HEAD + ["判定"], [line(f"{r} {NAMES[r]}", clean(res[r][0])) + [judge(clean(res[r][0]))] for r in RULES])
+    rep.h("2. 制限値幅そのものの効果か（同じ年に同じくらい動いて、制限値幅に届かなかった銘柄との差）")
+    rows = []
+    for r in RULES:
+        m = matched(clean(res[r][0]), clean(res[r][1]))
+        n, a, v = monthly(m, "limit")
+        n2, a2, v2 = monthly(m[m.day >= RECENT], "limit")
+        rows.append([f"{r} {NAMES[r]}", len(m), n, pct(monthly(m, "gross")[1]), pct(monthly(m, "ref")[1]), pct(a), num(v), f"{pct(a2)}（{num(v2)}、{n2}か月）", f"{m.pairs.median():.0f}" if len(m) else "–"])
+    rep.p("どちらも費用の前（同じだけ費用がかかるので、差し引くと消える）。成績ではない。")
+    rep.table(["条件", "比べられた取引", "月の数", "止まった銘柄（全銘柄の平均との差）", "届かなかった銘柄（同）", "2つの差", "t値", "2012〜2019年の2つの差（t値）", "相手の数（中央値）"], rows)
+    rep.h("3. 参考（判定に使わない）")
+    rows = []
+    for r in RULES:
+        rows += [line(f"{r} 始値の壊れた月も入れる", res[r][0]), line(f"{r} 壊れた月だけ", res[r][0][res[r][0].broken]),
+                 line(f"{r} 判定の数字から、始値が前の日の終値と同じ取引を除く", clean(res[r][0])[~clean(res[r][0]).same]),
+                 line(f"{r} 2009年までの2万円以上も入れる", clean(wide[r][0]))]
+    rep.table(HEAD, rows)
+    rep.h("4. 待っていた人の大きさ（終値→翌朝の始値、全銘柄の平均との差。買えない値段からの動きなので、成績ではない）")
+    rows = []
+    for r in ("41-1", "41-3"):
+        t, o = clean(res[r][0]), clean(res[r][1])
+        n, a, v = monthly(t, "gap")
+        m = matched(t.assign(gross=t.gap), o.assign(gross=o.gap))
+        rows.append([{"41-1": "ストップ高", "41-3": "ストップ安"}[r], len(t), n, pct(a), num(v), pct(monthly(m, "ref")[1]), f"{pct(monthly(m, 'limit')[1])}（{num(monthly(m, 'limit')[2])}）"])
+    rep.table(["", "取引の数", "月の数", "翌朝までの動き", "t値", "届かなかった銘柄", "2つの差（t値）"], rows)
+    rep.h("5. 合図から取引まで（始値の壊れた月も含む件数）")
+    keys = list(res["41-1"][2])
+    rep.table(["条件"] + keys, [[r] + [res[r][2][x] for x in keys] for r in RULES])
+    rep.h("6. 年ごと（判定の数字。費用込みの差、取引の数）")
+    rep.table(["条件", "年ごと"], [[r, "、".join(f"{y} {pct(g.ex.mean())}（{len(g)}）" for y, g in clean(res[r][0]).groupby(clean(res[r][0]).day.dt.year))] for r in RULES])
+    rep.table(["条件", "1回ごとの中央値（費用込みの差）", "プラスの割合", "最悪", "最良", "銘柄の数"],
+              [[r, pct(t.ex.median()), f"{(t.ex > 0).mean():.0%}", pct(t.ex.min()), pct(t.ex.max()), t.code.nunique()] for r in RULES for t in [clean(res[r][0])]])
+    rep.limit("ストップ安のあとに上場をやめた会社が入っていないので、ストップ安の買い（41-3・41-4）は実際より良く出る。")
+    rep.limit("1日中売買が成立しなかったストップ高・安は、株価の記録からは分からず、入っていない。")
+    rep.limit("始値で必ず買えるとした。ストップ高の翌朝は値段が飛びやすく、実際のずれは 0.10% より大きい可能性がある。")
+    print(rep.save(out_dir="research/verification").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
-    mode = sys.argv[1:]
-    check() if mode == ["check"] else sys.exit("引数は check だけ（まだ成績を出す入口はない）")
+    modes = {"check": check, "dev": dev}
+    modes[sys.argv[1]]() if len(sys.argv) == 2 and sys.argv[1] in modes else sys.exit("引数は check か dev")
