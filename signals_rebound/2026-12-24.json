@@ -1,0 +1,19 @@
+{
+ "date": "2026-12-24",
+ "index_ready": true,
+ "note": null,
+ "candidates": [],
+ "mechanical": [],
+ "rules": {
+  "depth": -0.15,
+  "hold_days": 60
+ },
+ "account": {
+  "equity": 3000000.0,
+  "cash": 3000000,
+  "halted": false,
+  "holdings": [],
+  "pending_sells": [],
+  "log": []
+ }
+}
