@@ -29,7 +29,7 @@ def main():
     one = {t: d[t].dropna(how="all") for t in d.columns.get_level_values(0).unique()}
     last = one[c["benchmark"]]["Close"].dropna().index[-1]
     pct = lambda x: "取れない" if x is None else f"{x:+.1%}"
-    L = [f"# {c['title']}", "", f"決まりは `hands.json`（{c['decided']} に固定）。株価は Yahoo Finance、{last.date()} まで。往復0.40%を引き、配当を足した。", "", f"- {c['rule']}", f"- 予想（始める前）：ミネベアミツミ＝{c['forecast']['ミネベアミツミ']}。5社の平均＝{c['forecast']['5社の平均']}。", f"- {c['limits']}", ""]
+    L = [f"# {c['title']}", "", f"決まりは `hands.json`（{c['decided']} に固定）。株価は Yahoo Finance、{last.date()} まで。往復0.40%を引き、配当を足した。", "", f"- {c['rule']}", f"- 予想（始める前）：ミネベアミツミ＝{c['forecast']['ミネベアミツミ']}。5社の平均＝{c['forecast']['5社の平均']}。", f"- 持ち主の予想（始める前）：「{c['forecast_owner']['言葉']}」。受け取り方：{c['forecast_owner']['Claude の受け取り方']}。", f"- {c['limits']}", ""]
     if last < pd.Timestamp(c["entry"]):
         L += [f"まだ始まっていない（買ったことにする日は {c['entry']} の始値）。参考：{last.date()} の終値", "", "| 銘柄 | 終値 |", "|---|---|"]
         L += [f"| {n}（{k}） | {one[k + '.T']['Close'].dropna().iloc[-1]:,.1f}円 |" for k, n in c["codes"].items()]
