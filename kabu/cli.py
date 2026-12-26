@@ -5,6 +5,7 @@
   python -m kabu paper       日々の模擬売買を1回進め、レポートを作る
   python -m kabu demo        合成データで動作確認だけ行う（成績ではない）
   python -m kabu check-decisions 日付   Claude が書いた判断（decisions/日付.json）の形式を確かめる
+  python -m kabu check-outlook 日付     Claude が書いた相場観（outlook/日付.json）の形式を確かめる
   python -m kabu research    仮想通貨で検証した「勢い」のルールを、長い期間の株価で確かめる（口座には触れない）
   python -m kabu trigger-study   きっかけのあとに株価の動きが続くかを、2000年からの株価で確かめる（口座には触れない）
   python -m kabu lab-run     research/ の下の分析スクリプトを、実際の株価で動かす（分析の実験室。口座には触れない）
@@ -193,6 +194,21 @@ def cmd_check_decisions(cfg, args):
         raise SystemExit(1)
     n = {a: sum(1 for it in doc["decisions"] if it["action"] == a) for a in decisions.ACTIONS}
     print(f"問題ありません（買う {n['buy']}、見送る {n['skip']}、続ける {n['hold']}、売る {n['sell']}）")
+
+
+def cmd_check_outlook(cfg, args):
+    """相場観の記録の形式を確かめる。誤りがあれば終了コード1。口座には触れない。"""
+    from . import outlook
+    path = Path("outlook") / f"{args.date}.json"
+    if not path.exists():
+        raise SystemExit(f"{path} がありません。")
+    doc, errs = outlook.load(path)
+    if errs:
+        print("形式の誤り:")
+        for e in errs:
+            print(" -", e)
+        raise SystemExit(1)
+    print("問題ありません（" + "、".join(f"{outlook.LABEL[k]} {v:.0%}" for k, v in doc["p"].items()) + "）")
 
 
 def cmd_demo(cfg, args):
@@ -388,6 +404,8 @@ def main(argv=None):
     pc.add_argument("date", help="判断の日（YYYY-MM-DD）")
     pc.add_argument("--account", default="claude", choices=["claude", "claude_tech", "claude_rebound"],
                     help="どの口座の判断か（claude_tech は、テクニカルの候補の口座。順位と、候補の全部が出ているかも確かめる）")
+    po = sub.add_parser("check-outlook")
+    po.add_argument("date", help="相場観の日（YYYY-MM-DD）")
     pt = sub.add_parser("trigger-study")
     pt.add_argument("--no-fetch", action="store_true", help="株価を取り直さずに計算する")
     pl = sub.add_parser("lab-data")
@@ -410,6 +428,6 @@ def main(argv=None):
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     {"fetch": cmd_fetch, "backtest": cmd_backtest, "paper": cmd_paper, "demo": cmd_demo,
-     "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions,
+     "research": cmd_research, "screen": cmd_screen, "check-decisions": cmd_check_decisions, "check-outlook": cmd_check_outlook,
      "trigger-study": cmd_trigger_study, "tsmom": cmd_tsmom, "factors": cmd_factors, "ai-map": cmd_ai_map,
      "lab-data": cmd_lab_data, "lab-run": cmd_lab_run}[args.cmd](cfg, args)
