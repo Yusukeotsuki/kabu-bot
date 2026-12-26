@@ -1,0 +1,91 @@
+{
+ "date": "2026-12-25",
+ "seed": "kabu-claude-tech-v1",
+ "fired": 13,
+ "min_pool": 3,
+ "candidates": [
+  {
+   "code": "6326",
+   "name": "クボタ",
+   "theme": "",
+   "signals": [
+    "R中"
+   ]
+  },
+  {
+   "code": "4324",
+   "name": "電通グループ",
+   "theme": "",
+   "signals": [
+    "R短",
+    "R中"
+   ]
+  },
+  {
+   "code": "4307",
+   "name": "野村総合研究所",
+   "theme": "",
+   "signals": [
+    "R短"
+   ]
+  },
+  {
+   "code": "4543",
+   "name": "テルモ",
+   "theme": "",
+   "signals": [
+    "R長"
+   ]
+  },
+  {
+   "code": "9433",
+   "name": "KDDI",
+   "theme": "",
+   "signals": [
+    "MA75↑"
+   ]
+  },
+  {
+   "code": "6702",
+   "name": "富士通",
+   "theme": "",
+   "signals": [
+    "R短"
+   ]
+  },
+  {
+   "code": "7974",
+   "name": "任天堂",
+   "theme": "",
+   "signals": [
+    "R長"
+   ]
+  },
+  {
+   "code": "9983",
+   "name": "ファーストリテイリング",
+   "theme": "",
+   "signals": [
+    "R短"
+   ]
+  }
+ ],
+ "rules": {
+  "max_positions": 5,
+  "decisions_dir": "decisions_tech",
+  "cap": 8,
+  "hold_days": 20,
+  "theme_max": 3,
+  "gap_limit": 0.07,
+  "stop_loss": 0.1,
+  "weak_market_scale": 0.5
+ },
+ "account": {
+  "equity": 3000000.0,
+  "cash": 3000000,
+  "halted": false,
+  "holdings": [],
+  "pending_sells": [],
+  "log": []
+ }
+}
