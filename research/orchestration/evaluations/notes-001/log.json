@@ -1,0 +1,13 @@
+{
+  "protocol_digest": "410987bdf2b68294a2158cb4029d8a0bb7883d30a29687b2fe218cac43669412",
+  "protocol_commit": "5c14549aa460e8e40fde7b5ef65592cbe3b690eb",
+  "answers": {
+    "honda-202603": {
+      "chatgpt": {
+        "commit": "edab739971d8cb7414bfb6a02dd0ccaf3592b09f",
+        "evidence": "research/orchestration/evaluations/notes-001/chatgpt.md"
+      }
+    }
+  },
+  "grades": {}
+}

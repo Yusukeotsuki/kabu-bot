@@ -1,0 +1,15 @@
+{
+  "task": "disclosure-001",
+  "question": "F-032 企業IRから営業利益と対になる注記を出典付きで取得し、どこまで再現できるか",
+  "events": [
+    {
+      "seq": 0,
+      "role": "leader",
+      "actor": "chatgpt",
+      "family": "openai",
+      "head": null,
+      "result": "done",
+      "evidence": "F-032のうち公式IRで公開済みの1社1資料に限定。初回の研究PR提出までに、出典、欠損時の扱い、検証方法を示す。自動収集や売買は範囲外。"
+    }
+  ]
+}

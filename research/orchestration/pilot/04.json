@@ -1,0 +1,42 @@
+{
+  "task": "disclosure-001",
+  "question": "F-032 企業IRから営業利益と対になる注記を出典付きで取得し、どこまで再現できるか",
+  "events": [
+    {
+      "seq": 0,
+      "role": "leader",
+      "actor": "chatgpt",
+      "family": "openai",
+      "head": null,
+      "result": "done",
+      "evidence": "F-032のうち公式IRで公開済みの1社1資料に限定。初回の研究PR提出までに、出典、欠損時の扱い、検証方法を示す。自動収集や売買は範囲外。"
+    },
+    {
+      "seq": 1,
+      "role": "researcher",
+      "actor": "chatgpt",
+      "family": "openai",
+      "head": null,
+      "result": "done",
+      "evidence": "SUBARU 2026年3月期英語財務報告書 PDF 54ページの注記23・24を使用。既知例。別々の費目、単位、年度、符号を復元し片方の欠落時は停止。公表時刻と半期帰属は未確認なので売買検証に使わない。"
+    },
+    {
+      "seq": 2,
+      "role": "engineer",
+      "actor": "chatgpt",
+      "family": "openai",
+      "head": null,
+      "result": "done",
+      "evidence": "pilot/check_notes.py。2026-12-23に企業IRからWeb検索で取得した該当ページをテキスト入力。PDF本体・抽出全文はGitに入れない。"
+    },
+    {
+      "seq": 3,
+      "role": "analyst",
+      "actor": "chatgpt",
+      "family": "openai",
+      "head": null,
+      "result": "done",
+      "evidence": "pilot/README.md。1社1ページ。費用符号で注23が−38,978、注24が120,574、差引81,596百万円。欠損5ケース停止。独立再現、他社、日次自動取得は未確認。"
+    }
+  ]
+}
