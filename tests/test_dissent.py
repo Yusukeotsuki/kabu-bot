@@ -35,12 +35,12 @@ def test_targets_are_buys_then_top_of_rank(tmp_path):
 
 
 def test_validate():
-    good = doc([item("3"), item("2")])
+    good = doc([item("3", .52), item("2")])
     assert d.validate(good, DAY, ["3", "2"]) == []
     assert d.validate(good, DAY, ["2", "3"]) and d.validate(good, DAY, ["3"])   # 順番も、抜けも、余りも
     for k, v in (("date", "2026-01-06"), ("written_at", "2026-01-05T18:00:00"), ("separate_agent", False), ("items", None)):
         assert d.validate({**good, k: v}, DAY, ["3", "2"]), k
-    for k, v in (("p_worse", 1), ("p_worse", True), ("p_worse", "0.5"), ("objections", []), ("objections", [{"point": "a"}]), ("withdraw_if", " ")):
+    for k, v in (("p_worse", 1), ("p_worse", True), ("p_worse", "0.5"), ("p_worse", .5), ("objections", []), ("objections", [{"point": "a"}]), ("withdraw_if", " ")):
         b = copy.deepcopy(good)
         b["items"][0][k] = v
         assert d.validate(b, DAY, ["3", "2"]), (k, v)

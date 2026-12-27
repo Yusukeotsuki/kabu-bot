@@ -63,6 +63,9 @@ def validate(doc, date: str, want: list[str]) -> list[str]:
                     e.append(f"{c}：{i}件目の反対に、中身（point）か、確かめた資料のURL（source）がない")
         if not str(x.get("withdraw_if", "")).strip():
             e.append(f"{c}：withdraw_if（何が分かれば反対を取り下げるか）がない")
+    ps = [x.get("p_worse") for x in items]
+    if len(set(map(str, ps))) < len(ps):
+        e.append("同じ日の中に、p_worse が同じ銘柄がある（どちらの反対が強いかを、差をつけて書く）")
     return e
 
 
