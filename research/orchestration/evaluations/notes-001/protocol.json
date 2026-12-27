@@ -1,0 +1,14 @@
+{
+  "id": "notes-001",
+  "mode": "pilot",
+  "metric": "note_accuracy",
+  "actors": [
+    "chatgpt",
+    "claude"
+  ],
+  "grader": "human",
+  "rubric": "同じ英語原本を使い、互いの解答を開く前に各自の初回回答を固定する。注記番号、PDFページ、日付、単位、内訳全項目と数値、合計、財政状態計算書の金額・PDFページと差額のすべてが正しい場合のみpass。誤読・欠落はfail。資料へのアクセス不能・事前に相手の解答を見た場合はblocked。採点前はpending。1社を1件とし、担当の変更には使わない。",
+  "cases": {
+    "honda-202603": "Honda Motor 2026年3月期Form 20-F。2026年3月31日時点の連結棚卸資産を注記から抽出し、内訳を合計して連結財政状態計算書と照合。単位は原表のまま。ページ番号はPDFの先頭を1とする。原本 https://global.honda/en/investors/library/form20_f/main/011/teaserItems3/0/linkList/0/link/FY202603__form20f_e_1.pdf"
+  }
+}
