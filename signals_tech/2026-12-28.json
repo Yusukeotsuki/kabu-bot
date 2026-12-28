@@ -1,75 +1,9 @@
 {
  "date": "2026-12-28",
  "seed": "kabu-claude-tech-v1",
- "fired": 21,
+ "fired": 0,
  "min_pool": 3,
- "candidates": [
-  {
-   "code": "4661",
-   "name": "オリエンタルランド",
-   "theme": "",
-   "signals": [
-    "R短"
-   ]
-  },
-  {
-   "code": "9022",
-   "name": "東海旅客鉄道",
-   "theme": "",
-   "signals": [
-    "R中"
-   ]
-  },
-  {
-   "code": "8267",
-   "name": "イオン",
-   "theme": "",
-   "signals": [
-    "MA25↑"
-   ]
-  },
-  {
-   "code": "9101",
-   "name": "日本郵船",
-   "theme": "",
-   "signals": [
-    "R短",
-    "MA75↑"
-   ]
-  },
-  {
-   "code": "7181",
-   "name": "かんぽ生命保険",
-   "theme": "",
-   "signals": [
-    "MA25↑"
-   ]
-  },
-  {
-   "code": "9432",
-   "name": "NTT",
-   "theme": "",
-   "signals": [
-    "R中"
-   ]
-  },
-  {
-   "code": "7735",
-   "name": "SCREEN HD",
-   "theme": "",
-   "signals": [
-    "R短"
-   ]
-  },
-  {
-   "code": "8725",
-   "name": "MS&ADインシュアランスG",
-   "theme": "",
-   "signals": [
-    "MA25↑"
-   ]
-  }
- ],
+ "candidates": [],
  "rules": {
   "max_positions": 5,
   "decisions_dir": "decisions_tech",
