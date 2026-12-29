@@ -1,0 +1,43 @@
+{
+ "date": "2026-12-28",
+ "market": {
+  "weak": false,
+  "close": 412.5,
+  "avg200": 409.2851725769043,
+  "ret5": 0.0034054825485259066,
+  "ret20": 0.011277288973637445,
+  "ret60": -0.044032444959443806
+ },
+ "triggers": [
+  {
+   "code": "6324",
+   "name": "ハーモニック・ドライブ・システムズ",
+   "theme": "フィジカルAI",
+   "kinds": [
+    "出来高"
+   ],
+   "ret_pct": 3.93,
+   "z": 0.7,
+   "volume_mult": 3.2,
+   "turnover_oku": 322.8,
+   "liquid": true,
+   "close": 6745.0
+  }
+ ],
+ "rules": {
+  "max_positions": 5,
+  "decisions_dir": "decisions",
+  "theme_max": 3,
+  "gap_limit": 0.07,
+  "stop_loss": 0.1,
+  "weak_market_scale": 0.5
+ },
+ "claude_account": {
+  "equity": 3000000.0,
+  "cash": 3000000,
+  "halted": false,
+  "holdings": [],
+  "pending_sells": [],
+  "log": []
+ }
+}
